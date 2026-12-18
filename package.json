@@ -1,0 +1,6 @@
+{
+  "name": "autocut",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Autocut AI clip editor with user and admin login (Vercel)"
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autocut: turn AI clips into one continuous video</title>
+<meta name="description" content="Autocut plans your AI video from a niche, joins every clip with no cuts, adds auto dialogue as captions, and works with any AI.">
+<meta name="theme-color" content="#0e0e11">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+html{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+:root{--bg:#f5f4ef;--panel:#fff;--panel2:#efede6;--line:#e1ded3;--fg:#16150f;--mute:#6b685c;--accent:#d9460f;--accent2:#d9460f;--ink:#fff;
+  --shadow:0 1px 2px rgba(20,24,38,.06),0 12px 32px -16px rgba(20,24,38,.18);
+  --body:"Inter",system-ui,sans-serif;--head:"Space Grotesk","Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e0e11;--panel:#17171c;--panel2:#1f1f26;--line:#2b2b34;--fg:#f1f0ec;--mute:#9a98a6;--accent:#ff7a3d;--accent2:#ff7a3d;--ink:#1a0a02;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.6)}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--body);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 420px at 10% -100px,color-mix(in srgb,var(--accent2) 20%,transparent),transparent),radial-gradient(700px 360px at 95% -80px,color-mix(in srgb,var(--accent) 18%,transparent),transparent)}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--head);line-height:1.12;margin:0;letter-spacing:-.02em}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px var(--head);text-decoration:none}
+.mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));position:relative;box-shadow:0 6px 18px -6px var(--accent2)}
+.mark::after{content:"";position:absolute;left:8px;top:7px;width:13px;height:15px;border-left:2.5px solid var(--ink);border-right:2.5px solid var(--ink);transform:skewX(-14deg)}
+.links{display:flex;align-items:center;gap:20px;font-size:14px;color:var(--mute)}
+.links a{text-decoration:none}.links a:hover{color:var(--fg)}
+.btn{display:inline-block;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);transition:transform .15s,filter .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--ink);border-color:transparent;box-shadow:0 12px 26px -12px var(--accent2)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:8px 16px;font-size:14px;border-radius:10px}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+.hero{padding:56px 0 40px;text-align:center}
+.pill{display:inline-block;font:500 12px var(--mono);padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--mute)}
+.hero h1{font-size:clamp(36px,6.4vw,66px);margin:20px auto 0;max-width:15ch}
+.grad{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:clamp(17px,2.2vw,20px);color:var(--mute);max-width:60ch;margin:20px auto 0}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+/* timeline mock */
+.mock{margin:48px auto 0;max-width:880px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:18px;text-align:left}
+.screen{position:relative;aspect-ratio:16/7;border-radius:12px;overflow:hidden;background:linear-gradient(120deg,#1d2a5c,#0f6f68 55%,#7a4bd1);display:grid;place-items:end center;padding-bottom:6%}
+.screen::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 35%,rgba(255,255,255,.22),transparent 40%)}
+.cap{position:relative;color:#fff;font:600 clamp(13px,2.2vw,20px) var(--head);background:rgba(0,0,0,.55);padding:6px 14px;border-radius:8px}
+.track{display:flex;gap:0;margin-top:14px;height:44px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.track span{flex:1;display:grid;place-items:center;font:500 11px var(--mono);color:#fff}
+.track span:nth-child(1){background:#2f6fe0}.track span:nth-child(2){background:#19a48f}.track span:nth-child(3){background:#7a4bd1}.track span:nth-child(4){background:#d0662d}
+.trackcap{display:flex;margin-top:6px;font:500 11px var(--mono);color:var(--mute)}
+.trackcap span{flex:1;padding:4px 8px;border-radius:6px;background:var(--panel2);margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock small{display:block;margin-top:12px;color:var(--mute);font-size:13px}
+section{padding:64px 0}
+.eyebrow{font:600 12px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+section h2{font-size:clamp(26px,4vw,40px);margin-top:10px;max-width:22ch}
+.sub{color:var(--mute);max-width:60ch;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.card h3{font-size:19px;margin-top:6px}
+.card p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.num{font:700 13px var(--mono);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--ink)}
+.ais{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.ais span{font:500 13px var(--mono);padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:10px 0 0;color:var(--mute);font-size:15px}
+.final{text-align:center;padding:72px 0}
+.final h2{margin:10px auto 0}
+.final .cta{margin-top:26px}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){.links a.hide{display:none}.hero{padding-top:32px}}
+body{background-image:none}
+.card,.mock{box-shadow:none;border-radius:12px}
+.btn,.btn.primary{box-shadow:none;border-radius:8px}
+.mark{box-shadow:none;border-radius:8px}
+.screen{background:linear-gradient(120deg,#1b1b22,#2a1d17 60%,#3b2214)}
+.track span:nth-child(1){background:#3a6df0}.track span:nth-child(2){background:#16a085}.track span:nth-child(3){background:#8e5be8}.track span:nth-child(4){background:#e8601c}
+
+/* logo */
+.mark,.top .mark{background:url("logo.svg") center/contain no-repeat !important;box-shadow:none !important;border-radius:0 !important}
+.mark::after{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Main">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>Autocut</a>
+    <div class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#features">Features</a><a class="hide" href="#helper">Helper</a><a class="hide" href="studio.html">Studio</a><a class="hide" href="#faq">FAQ</a><a class="btn primary sm" href="app.html">Sign in</a></div>
+  </nav>
+
+  <header class="hero">
+    <span class="pill">AI clip editor for short video series</span>
+    <h1>Your AI clips, one <span class="grad">continuous</span> video</h1>
+    <p class="lead">Pick a niche and Autocut plans the story and writes the prompts. Drop in the clips you made and it joins every one whole, with no cuts between them, and adds the dialogue as captions.</p>
+    <div class="cta"><a class="btn primary" href="app.html">Open Autocut</a><a class="btn" href="#how">See how it works</a></div>
+
+    <div class="mock" role="img" aria-label="Example timeline: four clips joined back to back with captions underneath">
+      <div class="screen"><span class="cap">"This is where it all started."</span></div>
+      <div class="track"><span>01</span><span>02</span><span>03</span><span>04</span></div>
+      <div class="trackcap"><span>Wait... did you see that?</span><span>This is where it all started.</span><span>Something is wrong here.</span><span>So what happens now?</span></div>
+      <small>Every clip plays from its first to its last second. Captions sit inside the clips, so the show never jumps.</small>
+    </div>
+  </header>
+
+  <section id="how">
+    <span class="eyebrow">How it works</span>
+    <h2>Three steps from idea to finished video</h2>
+    <div class="grid">
+      <div class="card"><span class="num">1</span><h3>Create from a niche</h3><p>Choose a niche, a story idea and your characters. Autocut writes a master prompt and a prompt for every clip, ready to send to the AI of your choice.</p></div>
+      <div class="card"><span class="num">2</span><h3>Make the clips</h3><p>Make a start frame for each clip and turn it into video in the AI video tool you like. Name the files 01, 02, 03 so the order is clear.</p></div>
+      <div class="card"><span class="num">3</span><h3>Edit and export</h3><p>Drop the clips in. Autocut joins them, writes the dialogue as captions, and renders the video. It also makes a thumbnail, profile picture and banner.</p></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <span class="eyebrow">Features</span>
+    <h2>Built so the show keeps flowing</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card"><h3>No cuts between clips</h3><p>Clips are kept whole and played back to back. The next clip is loaded early, so there is no stall at the join, in the preview or in the export.</p></div>
+      <div class="card"><h3>Auto dialogue, text only</h3><p>No dialogue yet? Autocut writes it for you and shows it as captions timed inside each clip. Nothing is spoken.</p></div>
+      <div class="card"><h3>Works with any AI</h3><p>Use your own key with the AI you prefer, or a local model. Prompts can also be sent to an AI website.</p><div class="ais"><span>Claude</span><span>ChatGPT</span><span>Gemini</span><span>Grok</span><span>DeepSeek</span><span>OpenRouter</span><span>Local</span></div></div>
+      <div class="card"><h3>Log in first, then auto send</h3><p>Pick an AI website and log in. With the free helper script Autocut waits for your login, then types and sends your master prompt for you.</p></div>
+      <div class="card"><h3>Accounts for users and admins</h3><p>Everyone signs in. Admins add people, reset passwords and turn sign-ups on or off. Only signed-in people can use the AI.</p></div>
+      <div class="card"><h3>Your clips stay with you</h3><p>Editing and rendering happen in your browser. Your video files are not uploaded to Autocut.</p></div>
+    </div>
+  </section>
+
+  <section id="helper">
+    <span class="eyebrow">Tampermonkey helper</span>
+    <h2>Send your master prompt without copy and paste</h2>
+    <p class="sub">Install the free Autocut helper in Tampermonkey. Autocut opens your AI website, the helper waits until you are logged in, then types and sends the prompt for you.</p>
+    <div class="grid">
+      <div class="card"><span class="num">1</span><h3>Get Tampermonkey</h3><p>A free browser extension that runs small scripts.</p><div class="cta" style="justify-content:flex-start;margin-top:16px"><a class="btn sm" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Chrome</a><a class="btn sm" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge</a><a class="btn sm" href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener">Firefox</a><a class="btn sm" href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Safari</a></div></div>
+      <div class="card"><span class="num">2</span><h3>Install the Autocut helper</h3><p>Tampermonkey shows an Install button. It works with ChatGPT, Gemini, Claude, Grok, Copilot, Meta AI, DeepSeek, Google Flow and more.</p><div class="cta" style="justify-content:flex-start;margin-top:16px"><a class="btn primary sm" href="autocut-flow-helper.user.js">Install Autocut helper</a></div></div>
+      <div class="card"><span class="num">3</span><h3>Log in, then create</h3><p>Choose your AI website in Autocut. If you are not logged in yet, log in on that site and the prompt is sent the moment you are.</p><div class="cta" style="justify-content:flex-start;margin-top:16px"><a class="btn sm" href="app.html">Open Autocut</a></div></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <span class="eyebrow">FAQ</span>
+    <h2>Questions</h2>
+    <details><summary>Does Autocut make the video clips?</summary><p>No. You make the clips in the AI video tool you prefer. Autocut plans them, writes the prompts, and then joins and finishes them.</p></details>
+    <details><summary>Will there be cuts or jumps between my clips?</summary><p>Not by default. Each clip plays in full, one after the other. You can still trim a clip by hand if you want to.</p></details>
+    <details><summary>Does the dialogue have a voice?</summary><p>No. Dialogue is shown as text captions only.</p></details>
+    <details><summary>Which AI can I use?</summary><p>Any provider with an API key, including Claude, ChatGPT, Gemini, Grok, DeepSeek, Groq, Mistral and OpenRouter, or any OpenAI-compatible address such as a local model.</p></details>
+    <details><summary>Do I need Tampermonkey?</summary><p>Only for automatic sending to AI websites. Without it, Autocut copies the prompt and opens the site, and you paste it yourself.</p></details>
+    <details><summary>Do I need an account?</summary><p>Yes. Create one on the sign-in screen, or ask the admin to add you.</p></details>
+  </section>
+
+  <div class="final">
+    <span class="eyebrow">Ready</span>
+    <h2>Make your next video in one flow</h2>
+    <div class="cta"><a class="btn primary" href="app.html">Open Autocut</a></div>
+  </div>
+
+  <footer><span>Autocut</span><span><a href="autocut-flow-helper.user.js">AI helper script</a> · <a href="studio.html">Studio</a> · <a href="autocut-autoprompt.user.js">AutoPrompt script</a> · <a href="app.html">Sign in</a></span></footer>
+</div>
+</body>
+</html>

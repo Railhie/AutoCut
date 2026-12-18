@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autocut — Studio Editing &amp; Auto-Prompt Hub (v3)</title>
+  <style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #f6f3f1;
+  background:
+    radial-gradient(circle at top left, rgba(76, 37, 37, 0.72), transparent 55%),
+    radial-gradient(circle at bottom right, rgba(56, 134, 86, 0.55), transparent 55%),
+    linear-gradient(135deg, #2a1818 0%, #1d2621 55%, #161414 100%);
+  line-height: 1.5;
+}
+
+.studio-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 18px 48px;
+  display: grid;
+  gap: 18px;
+}
+
+.studio-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.studio-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 134, 86, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  margin-bottom: 8px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.studio-subtitle,
+.section-note {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: rgba(246, 243, 241, 0.78);
+}
+
+.studio-card {
+  background: linear-gradient(145deg, rgba(145, 74, 74, 0.26), rgba(56, 134, 86, 0.16));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+select,
+input,
+textarea {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 14, 14, 0.55);
+  color: #f6f3f1;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  outline: 2px solid rgba(88, 189, 127, 0.7);
+  border-color: transparent;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.15s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  opacity: 0.95;
+}
+
+.btn-primary {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #388656, #286441);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f6f3f1;
+}
+
+.btn-copy {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(145, 74, 74, 0.55);
+  color: #ffffff;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.story-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 16, 16, 0.48);
+  color: #f6f3f1;
+  display: grid;
+  gap: 4px;
+}
+
+.story-card strong {
+  font-size: 0.9rem;
+}
+
+.story-card span {
+  font-size: 0.8rem;
+  color: rgba(246, 243, 241, 0.75);
+}
+
+.story-card.active {
+  border-color: #6bd392;
+  background: rgba(56, 134, 86, 0.36);
+  box-shadow: 0 0 0 1px rgba(107, 211, 146, 0.45);
+}
+
+.prompts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.prompt-wide {
+  grid-column: 1 / -1;
+}
+
+.name-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.name-chip {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.name-chip.active {
+  background: rgba(56, 134, 86, 0.55);
+  border-color: #6bd392;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(24, 24, 24, 0.92);
+  border: 1px solid rgba(107, 211, 146, 0.55);
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 780px) {
+  .controls-grid,
+  .prompts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- v3 additions ---- */
+.field textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+.field select:disabled { opacity: 0.75; cursor: not-allowed; }
+.auto-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: rgba(80, 220, 170, 0.18);
+  border: 1px solid rgba(80, 220, 170, 0.5);
+}
+.howto {
+  margin: 8px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+  line-height: 1.45;
+}
+.sub-label { margin: 12px 0 6px; font-size: 13px; font-weight: 600; opacity: 0.9; }
+.niche-note { margin: 0; font-size: 13px; opacity: 0.85; }
+
+.notes-card { margin-top: 18px; }
+.notes-card summary { cursor: pointer; font-weight: 600; }
+.notes-card ol { margin: 12px 0 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+.notes-card li { margin-bottom: 8px; }
+.notes-card code { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 6px; }
+
+</style>
+</head>
+<body>
+  <main class="studio-shell">
+    <header class="studio-header">
+      <div>
+        <span class="studio-badge">No API Key Required</span>
+        <h1>Studio Editing</h1>
+        <p class="studio-subtitle">
+          12 niches from niche-generate. Pick a niche, fill the few fields, then copy ready-made prompts into any AI site.
+        </p>
+      </div>
+      <div class="inline-actions">
+        <button type="button" id="send-autoprompt-btn" class="btn-primary">Send to AutoPrompt</button>
+        <button type="button" id="copy-all-btn" class="btn-secondary">Copy All Prompts</button>
+      </div>
+    </header>
+
+    <section class="studio-card controls-grid">
+      <div class="field">
+        <label for="studio-niche">Content Niche</label>
+        <select id="studio-niche"></select>
+      </div>
+      <div class="field">
+        <label for="studio-platform">Target Platform</label>
+        <select id="studio-platform"></select>
+      </div>
+      <div class="field" id="genre-field">
+        <label for="studio-genre">AI Drama Genre</label>
+        <select id="studio-genre"></select>
+      </div>
+      <div class="field">
+        <label for="studio-length">Length</label>
+        <select id="studio-length">
+          <option value="3">30 s (3 clips)</option>
+          <option value="6" selected>60 s (6 clips)</option>
+          <option value="12">2 min (12 clips)</option>
+          <option value="18">3 min (18 clips)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="studio-lang">Voice / Caption Language</label>
+        <select id="studio-lang">
+          <option>English</option>
+          <option>Tagalog</option>
+          <option>Taglish</option>
+          <option>Korean</option>
+          <option>Other (type it in the topic)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="studio-image-site">Text-to-Image AI Site <span id="image-auto-tag" class="auto-tag hidden">auto</span></label>
+        <select id="studio-image-site"></select>
+      </div>
+
+      <div class="field field-wide">
+        <label for="studio-topic">Custom Topic / Twist (optional)</label>
+        <input id="studio-topic" type="text" placeholder="Type your own idea, or pick one of the 5 random stories below (when available)..." />
+      </div>
+      <div class="field field-wide">
+        <label for="studio-channel-name">Channel Name (optional)</label>
+        <input id="studio-channel-name" type="text" placeholder="e.g., PlotTwistRoom" />
+        <div class="inline-actions" style="margin-top:8px">
+          <button type="button" id="suggest-names-btn" class="btn-secondary">Suggest Names</button>
+          <button type="button" id="ai-choose-name-btn" class="btn-secondary">Let AI Choose (copy prompt)</button>
+        </div>
+        <div id="name-chips" class="name-chips" aria-label="Suggested channel names"></div>
+      </div>
+    </section>
+
+    <section id="story-picker-section" class="studio-card">
+      <div class="section-head">
+        <div>
+          <h2>Pick 1 of 5 Random Stories</h2>
+          <p class="section-note" id="story-picker-note"></p>
+        </div>
+        <button type="button" id="reroll-stories-btn" class="btn-secondary">Shuffle 5 Stories</button>
+      </div>
+      <div id="story-grid" class="story-grid" role="radiogroup" aria-label="Random 5 stories"></div>
+    </section>
+
+    <section class="prompts-grid">
+      <article class="studio-card prompt-card prompt-wide">
+        <div class="section-head">
+          <div>
+            <h2>1. Script &amp; Clip Prompts</h2>
+            <p class="section-note" id="master-note">Paste into Gemini, ChatGPT, or Claude.</p>
+          </div>
+          <button type="button" class="btn-copy" data-target="out-master">Copy Prompt</button>
+        </div>
+        <textarea id="out-master" rows="12" readonly></textarea>
+      </article>
+
+      <article class="studio-card prompt-card prompt-wide">
+        <div class="section-head">
+          <div>
+            <h2>2. Text to Image</h2>
+            <p class="section-note" id="image-note"></p>
+          </div>
+        </div>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="studio-char-name">Character / Subject Name</label>
+            <input id="studio-char-name" type="text" placeholder="e.g., Elena Marsh" />
+          </div>
+          <div class="field">
+            <label for="studio-char-gender">Lead Gender</label>
+            <select id="studio-char-gender">
+              <option value="woman">Woman</option>
+              <option value="man">Man</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="studio-char-variant">Image Variant</label>
+            <select id="studio-char-variant"></select>
+          </div>
+          <div class="field field-wide">
+            <label for="studio-char-desc">Character Details (editable) <button type="button" id="char-random-btn" class="btn-secondary">Randomize</button></label>
+            <textarea id="studio-char-desc" rows="6"></textarea>
+          </div>
+          <div class="field field-wide">
+            <label for="studio-location">Location / Setting</label>
+            <input id="studio-location" type="text" />
+          </div>
+        </div>
+        <div class="section-head">
+          <p class="sub-label">Character / key image prompt</p>
+          <button type="button" class="btn-copy" data-target="out-image-char">Copy Prompt</button>
+        </div>
+        <textarea id="out-image-char" rows="12" readonly></textarea>
+        <div class="section-head">
+          <p class="sub-label">Location prompt</p>
+          <button type="button" class="btn-copy" data-target="out-image-loc">Copy Prompt</button>
+        </div>
+        <textarea id="out-image-loc" rows="6" readonly></textarea>
+        <p class="howto" id="image-howto"></p>
+      </article>
+
+      <article id="card-frame" class="studio-card prompt-card prompt-wide">
+        <div class="section-head">
+          <div>
+            <h2>3. Frame to Video <span class="auto-tag">AI Drama · auto</span></h2>
+            <p class="section-note">First-frame and last-frame images, then the clip that connects them.</p>
+          </div>
+        </div>
+        <div class="controls-grid">
+          <div class="field field-wide">
+            <label for="studio-frame-a">Frame A (0 s) — what is on screen at the start</label>
+            <input id="studio-frame-a" type="text" />
+          </div>
+          <div class="field field-wide">
+            <label for="studio-frame-b">Frame B (10 s) — what is on screen at the end</label>
+            <input id="studio-frame-b" type="text" />
+          </div>
+        </div>
+        <div class="section-head"><p class="sub-label">First-frame prompt</p><button type="button" class="btn-copy" data-target="out-frame-first">Copy Prompt</button></div>
+        <textarea id="out-frame-first" rows="7" readonly></textarea>
+        <div class="section-head"><p class="sub-label">Last-frame prompt</p><button type="button" class="btn-copy" data-target="out-frame-last">Copy Prompt</button></div>
+        <textarea id="out-frame-last" rows="7" readonly></textarea>
+        <div class="section-head"><p class="sub-label">Clip prompt (video, 10 s = 10 credits)</p><button type="button" class="btn-copy" data-target="out-frame-clip">Copy Prompt</button></div>
+        <textarea id="out-frame-clip" rows="12" readonly></textarea>
+        <p class="howto" id="frame-howto"></p>
+      </article>
+
+      <article id="card-items" class="studio-card prompt-card prompt-wide">
+        <div class="section-head">
+          <div>
+            <h2>4. Items / Furniture <span class="auto-tag">AI Drama · auto</span></h2>
+            <p class="section-note">Prop sheet and set-dressing prompts so objects never change between clips.</p>
+          </div>
+        </div>
+        <div class="section-head"><p class="sub-label">Step 1 — Ask AI to choose the items &amp; furniture for your story</p><button type="button" class="btn-copy" data-target="out-items-ai">Copy Prompt</button></div>
+        <textarea id="out-items-ai" rows="12" readonly></textarea>
+        <div class="field field-wide">
+          <label for="studio-items-reply">Step 2 — Paste the AI's reply here, then fill the fields</label>
+          <textarea id="studio-items-reply" rows="5" placeholder="Paste the full reply. The last two lines (KEY ITEMS: ... and FURNITURE: ...) are read automatically."></textarea>
+          <div class="inline-actions" style="margin-top:8px"><button type="button" id="items-fill-btn" class="btn-secondary">Fill Items &amp; Furniture</button></div>
+        </div>
+        <p class="sub-label">Step 3 — Or type them yourself, then copy the two image prompts below</p>
+        <div class="controls-grid">
+          <div class="field field-wide">
+            <label for="studio-items">Key Items (comma separated)</label>
+            <input id="studio-items" type="text" />
+          </div>
+          <div class="field field-wide">
+            <label for="studio-furniture">Furniture / Set Dressing (comma separated)</label>
+            <input id="studio-furniture" type="text" />
+          </div>
+        </div>
+        <div class="section-head"><p class="sub-label">Items / props sheet</p><button type="button" class="btn-copy" data-target="out-items">Copy Prompt</button></div>
+        <textarea id="out-items" rows="8" readonly></textarea>
+        <div class="section-head"><p class="sub-label">Furniture / interior prompt</p><button type="button" class="btn-copy" data-target="out-furniture">Copy Prompt</button></div>
+        <textarea id="out-furniture" rows="8" readonly></textarea>
+      </article>
+
+      <article class="studio-card prompt-card">
+        <div class="section-head">
+          <div>
+            <h2>5. Auto Suggest Channel Name</h2>
+            <p class="section-note">Use the Suggest Names / Let AI Choose buttons under the Channel Name field, or copy this prompt.</p>
+          </div>
+          <button type="button" class="btn-copy" data-target="out-channel">Copy Prompt</button>
+        </div>
+        <textarea id="out-channel" rows="7" readonly></textarea>
+      </article>
+
+      <article class="studio-card prompt-card">
+        <div class="section-head">
+          <div>
+            <h2>6. Auto Prompt — Thumbnail</h2>
+            <p class="section-note">Niche style lock, platform ratio, and room for a 2–4 word overlay.</p>
+          </div>
+          <button type="button" class="btn-copy" data-target="out-thumbnail">Copy Prompt</button>
+        </div>
+        <textarea id="out-thumbnail" rows="9" readonly></textarea>
+      </article>
+
+      <article class="studio-card prompt-card">
+        <div class="section-head">
+          <div>
+            <h2>7. Auto Prompt — Profile Picture</h2>
+            <p class="section-note">1:1 avatar for Facebook, YouTube, TikTok and Instagram.</p>
+          </div>
+          <button type="button" class="btn-copy" data-target="out-pfp">Copy Prompt</button>
+        </div>
+        <textarea id="out-pfp" rows="8" readonly></textarea>
+      </article>
+
+      <article class="studio-card prompt-card">
+        <div class="section-head">
+          <div>
+            <h2>8. Auto Prompt — Banner / Background</h2>
+            <p class="section-note">Safe-zone sized header photo tailored to your niche.</p>
+          </div>
+          <button type="button" class="btn-copy" data-target="out-banner">Copy Prompt</button>
+        </div>
+        <textarea id="out-banner" rows="8" readonly></textarea>
+      </article>
+    </section>
+
+    <details class="studio-card notes-card" id="autoprompt-card">
+      <summary>AutoPrompt: auto-fill these prompts into any AI site (Tampermonkey / Violentmonkey)</summary>
+      <ol>
+        <li>Install <strong>Tampermonkey</strong> or <strong>Violentmonkey</strong>. In the extension create a <em>New script</em>, paste the contents of <code>autocut-autoprompt.user.js</code>, and save.</li>
+        <li>If you open this page as a local file, allow the extension to access file URLs (Chrome: Extensions, Tampermonkey, Details, <em>Allow access to file URLs</em>). If you can't, use <strong>Copy queue JSON</strong> and the panel's <em>Import clipboard</em> instead.</li>
+        <li>Fill in the Studio fields, then click <strong>Send to AutoPrompt</strong> (top right). The status line below tells you whether the script received the queue.</li>
+        <li>Open your AI site (Google Flow, Higgsfield, Gemini, ChatGPT, Claude, etc.). A small <em>Autocut AutoPrompt</em> panel appears. Use <strong>Fill next</strong> to paste one prompt, or tick <strong>Auto-submit</strong> and use <strong>Run all</strong>.</li>
+        <li>If the panel can't find the box or button on a site, click <em>Pick prompt box</em> or <em>Pick generate button</em> once and click the element. It remembers it per site.</li>
+        <li>Other sites: add them in the script's settings (<em>User matches</em> in Tampermonkey, <em>Custom match</em> in Violentmonkey).</li>
+      </ol>
+      <p class="howto">Auto-submit is off by default. Image and video generation can spend credits, and some sites restrict automation in their terms, so keep delays realistic and use it on your own account only.</p>
+      <div class="inline-actions" style="margin-top:8px">
+        <button type="button" id="copy-queue-btn" class="btn-secondary">Copy queue JSON</button>
+      </div>
+      <p class="howto" id="autoprompt-status"></p>
+    </details>
+
+    <details class="studio-card notes-card">
+      <summary>Notes: how this package maps to your skill</summary>
+      <ol>
+        <li><strong>Items / Furniture:</strong> the skill had no items or furniture prompt, only interior and location prompts. Those two prompts were written new, in the same lock-line format as the Master Location Prompt. Read them before production.</li>
+        <li><strong>Story picker mapping:</strong> the Random 5 Stories picker is on Roblox Town Story, What-If, 2D Stickman and 3D Stickman. To change it, edit <code>STORY_PICKER_NICHES</code> in <code>studio-editing.js</code>.</li>
+        <li><strong>Style locks:</strong> Geography, History, POV, Ghibli-style, Anime, Science, 3D Stickman and What-If use the skill's text word for word. Roblox, 2D Stickman and Horror have no single style-lock string in the skill, so their style lines are condensed from the pipeline docs. Paste the full pipeline look before final production.</li>
+        <li><strong>Auto select:</strong> for AI Drama the text-to-image site is chosen and locked (Google Flow, Image mode), and Frame to Video plus Items / Furniture appear only for AI Drama. Other niches choose their own site and do not show those two cards.</li>
+        <li><strong>Image models:</strong> model names change fast, so prompts say "newest Nano Banana in your picker" instead of a version number. Check the site's model list before generating.</li>
+      </ol>
+    </details>
+
+    <div id="studio-toast" class="toast" aria-live="polite"></div>
+  </main>
+  <script>
+/* Autocut Studio Editing v3 — niches, prompts and locks come from the niche-generate skill. */
+
+const FLAWLESS_LOCK = "FLAWLESS LOCK: perfectly clean, flawless execution with absolutely no mistakes. Every action is completed fully and in logical order with no skipped steps (buttons are pressed, doors open before anyone walks through, keys are used before locks open). Anatomically correct hands with exactly five fingers each, natural walking and movement, consistent face, outfit, hair, and props throughout the whole clip, realistic physics, correct lighting and shadows, no glitches, no warping, no morphing, no flicker, no duplicated or floating objects, no extra people, no unnatural movement, no lip-sync errors, and no continuity errors. The clip looks like a real, professionally shot and edited film scene that a viewer cannot find a single flaw in.";
+const CLEAN_END = "No text, no subtitles, no watermark, no extra fingers, no morphing face, no cartoon look, no plastic skin, no glitches, no continuity errors.";
+const REELS_LINE = "vertical 9:16 framing for Facebook Reels, subject centered inside the safe zone (top 14% and bottom 20% free, 6% each side)";
+
+const GENRES = {
+  revenge:   { label: "Revenge", look: "dark luxury, deep red + black + gold", light: "hard key light, rim light", camera: "slow push-ins, low angles on the avenger", hook: "betrayal moment or cold smile", pace: "slow burn, then fast payoff" },
+  horror:    { label: "Horror", look: "desaturated teal-gray, sickly green accents", light: "flickering practical lights, heavy shadow", camera: "handheld, slow creeping dolly, dutch angles", hook: "something wrong in a normal place", pace: "long silence, sudden scare" },
+  romance:   { label: "Romance", look: "warm pastel, golden hour, soft bloom", light: "soft diffused, backlit hair glow", camera: "gentle orbit, close-ups on eyes and hands", hook: "meet-cute or painful goodbye", pace: "emotional, lingering shots" },
+  mafia:     { label: "Mafia / Crime", look: "noir, high contrast, amber + black", light: "venetian blind shadows, neon spill", camera: "static wide shots, slow tracking", hook: "a deal gone wrong", pace: "tense dialogue, violence only implied" },
+  family:    { label: "Family Drama", look: "warm natural, home interiors, earthy tones", light: "window light, lamp light", camera: "medium shots, over-the-shoulder", hook: "a family secret revealed at dinner", pace: "dialogue-driven, emotional peaks" },
+  rags:      { label: "Rags to Riches", look: "gray start, gold and bright color end", light: "dull overcast, then golden glow", camera: "low-angle growth, before/after contrast", hook: "humiliation scene", pace: "montage-friendly, triumphant ending" },
+  fantasy:   { label: "Fantasy", look: "rich saturated, magical glow, painterly grade", light: "magical rim light, god rays", camera: "epic wide shots, flying camera", hook: "a prophecy or strange power awakens", pace: "wonder, then danger" },
+  scifi:     { label: "Sci-Fi", look: "cool blue + cyan + neon, clean tech", light: "screen glow, volumetric haze", camera: "smooth gimbal, slow reveals", hook: "a glitch, signal, or impossible discovery", pace: "mystery, then escalation" },
+  comedy:    { label: "Comedy", look: "bright, saturated, clean", light: "even bright lighting", camera: "quick cuts, reaction close-ups", hook: "an absurd situation in the first line", pace: "fast rhythm, setup then punchline" },
+  mystery:   { label: "Mystery / Thriller", look: "cold blue-gray, muted, rain", light: "low-key, flashlight, streetlamps", camera: "slow pans, tight close-ups on clues", hook: "a body, a missing person, or a strange message", pace: "clues, red herring, twist" },
+  school:    { label: "School / Teen", look: "bright, trendy, naturalistic", light: "soft daylight, hallway fluorescents", camera: "handheld, selfie-style, quick cuts", hook: "rumor, bullying, or secret crush", pace: "fast, emotional, relatable" },
+  supernatural: { label: "Supernatural", look: "moody purple-indigo, mist, glowing eyes", light: "moonlight, candle glow", camera: "floating camera, slow zoom", hook: "a ghost or curse appears", pace: "eerie build, emotional reveal" },
+  historical:{ label: "Historical", look: "warm sepia, rich fabrics, candlelight", light: "candle and window light", camera: "classic composed framing", hook: "a forbidden decision or royal secret", pace: "dignified, tragic" },
+  magic:     { label: "Magic", look: "deep blue, violet, and gold, glowing spell light against real-world textures", light: "spell glow as a practical light source, firelight, moonlight, floating embers", camera: "slow reveals, orbiting spell shots, low angles on casters", hook: "a spell goes wrong, a power appears, or a hidden world is revealed", pace: "wonder, then danger, then a power-up payoff" }
+};
+
+/* kind: realistic | stylized. method: "flow" (Google Flow clips) or "code" (rendered in code / on your PC). */
+const NICHES = {
+  ai_drama: {
+    num: 1, label: "AI Drama", kind: "realistic", method: "flow", imageMode: "character",
+    style: "photorealistic live-action cinema: real human faces and skin, real-world architecture, real camera and lens behavior",
+    palette: "from the chosen genre pack",
+    sound: "Characters speak to EACH OTHER (never to the camera) with a VOICE LOCK line per speaker; ambient sound plus genre music.",
+    defaultLocation: "a lived-in fourth-floor apartment in Manila, Philippines, peeling cream paint, scuffed wooden floor, warm tungsten lamp light, rainy evening",
+    defaultItems: "a brass door key, a cracked smartphone, a sealed cream envelope",
+    defaultFurniture: "a worn leather sofa, a scratched oak dining table, a floor lamp with a fabric shade, coats on wall hooks",
+    frameA: "the lead stands still in the hallway, listening, one hand resting on a closed door",
+    frameB: "the door is open and the lead steps through, expression changed from doubt to cold resolve",
+    names: ["PlotTwistRoom", "UnspokenDrama", "VelvetTension", "ColdTruthShorts", "SceneUnfolded", "HiddenReceipt", "DramaticTurn", "MidnightConfess", "SecretClause", "AfterTheDoor"],
+    stories: []
+  },
+  roblox: {
+    num: 2, label: "Roblox Town Story", kind: "stylized", method: "code", imageMode: "character",
+    style: "blocky 3D town story look: rigid block characters (hard-edged box parts, round head) with flat drawn faces, original designs, textured hazy 3D town sets, soft low-sun haze, one new shot almost every sentence, vertical 9:16",
+    palette: "hazy daylight blues, brick red, warm sunset amber",
+    sound: "Narrated by a voice-over, one white caption word on screen at a time; the engine renders everything in code.",
+    codeNote: "Characters are made in code by the engine, so image AI is optional (concept art only).",
+    scriptSpec: "a narrated story short: 10 title options with premises first, then a script where almost every sentence is a new shot, one caption word at a time, with a clear rule/twist shape",
+    defaultLocation: "a blocky 3D town street at golden hour with textured brick shopfronts and soft haze",
+    names: ["TownSquareTales", "BloxyNeighborhood", "BlockStreetDaily", "TownieScripts", "SidewalkStories", "CulDeSacClips", "MayorDrama", "BloxCorner", "BlockyRulebook", "VoxelVerdicts"],
+    stories: [
+      { title: "The 10-Second Door Rule", hook: "Never open a knocking door before counting to ten." },
+      { title: "Last Seat on the Night Bus", hook: "Every passenger obeys the silent window rule until one breaks it." },
+      { title: "The Elevator That Skips Floor 4", hook: "A sticky note inside tells you what to do if the button glows green." },
+      { title: "Don't Trade Shadows After Dark", hook: "A street vendor buys shadows for gold blocks, with one catch." },
+      { title: "The School Bell Rule", hook: "When the bell rings twice, nobody moves a muscle for 60 seconds." },
+      { title: "Always Leave One Light On", hook: "A new roommate turns off the hallway bulb and wakes something up." },
+      { title: "The Vending Machine Glitch", hook: "Pressing B4 gives you a note predicting your next mistake." },
+      { title: "Three Rules for the Corner Diner", hook: "Order anything on the menu, just never tip with a silver coin." },
+      { title: "The Rooftop Antenna Warning", hook: "When the red light blinks fast, lock every window on your block." },
+      { title: "Never Look Back at a Whistle", hook: "Someone whistles your exact name from the empty alley." }
+    ]
+  },
+  what_if: {
+    num: 3, label: "What-If Animated Story", kind: "stylized", method: "flow", imageMode: "character",
+    style: "CHARACTERS ARE STRICTLY FLAT 2D: Flat illustrated animation cels composited into a dimensional environment. Solid white circular faces with thick, consistent dark outlines. Flat black oval eyes, separate graphic eyebrows, simple drawn mouths. Flat solid-color hair and clothes. Small narrow torsos, extremely thin black line arms and legs, small flat rounded hands, minimal feet. No visible thickness, sculpted cheeks, spherical skulls, cylindrical limbs, volumetric clothing, realistic anatomy, skin texture, gradients, highlights, or ambient shading on characters. Characters may cast ground shadows, but their faces and clothes remain flat and unshaded. Show turns through redrawn 2D poses rather than rotating a solid 3D model or exposing cardboard edges. These are illustrated characters, not physical paper crafts. Animate through simple joint rotations, small body bounces, deliberate head tilts, and clear changes of eyebrows, eyes, and mouths. Keep foot placement and prop contact readable. ENVIRONMENTS AND PROPS ARE STYLIZED 3D: Fully dimensional scenery with clear perspective, material textures, gentle ambient shading, directional light, and contact shadows. Rich, readable colors; simple modeled architecture and objects; strong foreground/background separation. Use locations and colors appropriate to the story. Do not default every story to a prison, laboratory, pink room, or teal corridor. Smooth camera tracks, dollies, gentle push-ins, high-angle inserts, and reaction close-ups. Use clean cuts for actions/reveals and occasional short dissolves when narratively useful. Keep the flat characters visually distinct from shaded 3D objects. Do not drift into rounded 3D characters, anime faces, photoreal people, whiteboard animation, or flat vector environments. Vertical 9:16.",
+    palette: "rich readable colors chosen per story (never default to a prison, lab, pink room or teal corridor)",
+    sound: "Every clip is SILENT: no dialogue, lip-sync, narration, music, sound effects, captions, speech bubbles, logos or watermarks. The English narrator script is written separately.",
+    scriptSpec: "silent 10-second what-if clips (a mysterious object or rule with consequences) plus a separate narrator script, thumbnail prompt, titles and description",
+    defaultLocation: "a cozy stylized 3D corner shop with warm lamp light and detailed wooden shelves",
+    names: ["WhatIfWorkshop", "FlatFolkFiles", "ConsequenceClub", "WhatHappensNext", "TheOddRule", "StrangeObjectTV", "OutlineTales", "WhatIfHour", "CelsInSpace", "TwistedTuesday"],
+    stories: [
+      { title: "The Button That Skips Tomorrow", hook: "A flat-faced clerk finds a red button that deletes one day, and one person." },
+      { title: "The Umbrella That Reverses Rain", hook: "Whoever holds it stays dry, but their shadow gets wet." },
+      { title: "The Free Elevator Floor", hook: "Floor 13 appears only for people carrying a secret." },
+      { title: "The Coin That Always Lands Right", hook: "Every flip is correct, and every correct flip costs a memory." },
+      { title: "The Mirror With Delay", hook: "A mirror shows your reflection three seconds late, until it doesn't." },
+      { title: "The Library Book That Updates", hook: "Each time it is opened, the ending is a little closer to the reader's life." },
+      { title: "The Lamp Post That Votes", hook: "A street lamp turns green when the town agrees, and red when it lies." },
+      { title: "The Garden Gnome Debt", hook: "He guards one house and collects one favour per season." },
+      { title: "The Quiet Phone Booth", hook: "Everything said inside is forgotten by everyone except the caller." },
+      { title: "The Pocket Watch Loan", hook: "A watch lends you ten minutes, then asks for ten years." }
+    ]
+  },
+  stickman_3d: {
+    num: 4, label: "3D Stickman Story Shorts", kind: "stylized", method: "code", imageMode: "character",
+    style: "3D stylized indie game animation (Unity/Blender toon shader with thin dark outlines), peg-doll human characters with large spherical heads, human skin tones, molded 3D hair, painted-on clothing textures over rounded cylindrical torsos, thin black noodle arms and legs, large flat 2D circular white eyes with black pupils and expressive 2D cartoon mouths, colorful low-poly detailed interior/exterior sets, soft cinematic lighting with contact shadows, detailed fabric, wood and brick materials, vertical 9:16",
+    palette: "colorful low-poly sets with soft cinematic lighting",
+    sound: "Voice-over narration; render in Three.js or use OmniFlash 10-second continuation prompts.",
+    negatives: "No yellow pill bodies, no emoji characters, no photorealistic clay renders, no blank untextured walls, no nose on characters, no on-screen watermarks or text overlays.",
+    codeNote: "The Three.js renderer draws stickmen itself, so image AI is optional (concept art only).",
+    scriptSpec: "a looping 60-70 s plot-twist story: first 10 plot-twist ideas, then a 60 s looping script in 10 s blocks, then 10 s continuation prompts",
+    defaultLocation: "a colorful low-poly bedroom with detailed wood, fabric and brick materials",
+    names: ["NoodleArmTales", "PegDollPlots", "StickTwistTV", "LoopTheTwist", "LowPolyLore", "TwistInTen", "BigHeadStories", "ThinArmDrama", "SpinOffSticks", "OneMoreLoop"],
+    stories: [
+      { title: "The Tiny Repair Bot", hook: "A rusted desk robot fixes a shattered watch that controls the room." },
+      { title: "Lighthouse on a Cloud", hook: "A lonely keeper guides airships through a golden thunderstorm." },
+      { title: "The Lost Toy Train", hook: "After the lights go out, the attic train departs for an unknown station." },
+      { title: "Glass Forest Secret", hook: "Every tree chimes a different note when a traveler tells the truth." },
+      { title: "The Last Lantern Maker", hook: "One floating lantern refuses to rise until a promise is kept." },
+      { title: "Gravity Flip Kitchen", hook: "A clumsy chef plates soup while gravity switches every 10 seconds." },
+      { title: "The Mechanical Owl", hook: "Built to deliver mail, it starts bringing letters from the future." },
+      { title: "Ocean in a Teacup", hook: "A tiny pirate ship escapes a porcelain cup during breakfast." },
+      { title: "The Rain Collector", hook: "She bottles thunderstorms to light up a sleeping mountain town." },
+      { title: "Mirror Astronaut", hook: "He discovers footprints on the moon that match his own boots." }
+    ]
+  },
+  horror: {
+    num: 5, label: "Horror Folklore Shorts", kind: "stylized", method: "code", imageMode: "character",
+    style: "flat 2D vector horror-folklore cartoon: medium moonlit-blue night palette (never near-black), warm amber windows for safety, red reserved for danger, round-headed cute humans with white eyes and tiny mouths, a genuinely horrifying and highly detailed monster as the most detailed element, snow/rain/fog weather layer, light vignette and grain, vertical 9:16",
+    palette: "moonlit navy and indigo, warm amber, danger red",
+    sound: "Narrator voice with layered horror sound effects and a very low horror drone bed.",
+    codeNote: "The Remotion project draws the characters in code, so image AI is optional (concept art only).",
+    scriptSpec: "a 60-80 s monster-legend short: rule hook, name-drop, witness, lore, rule given, rule broken, approach, contact, reveal, rescue, proof, loop",
+    defaultLocation: "a snowy village at night with warm amber windows and a lone figure on the road",
+    names: ["AswangAfterDark", "TikbalangTrail", "LegendsLockedIn", "FolkloreFiles", "MonsterRuleBook", "NightWatchLegends", "DoorKnockLore", "UnwrittenMonsters", "LastLanternLore", "TheThirdKnock"],
+    stories: []
+  },
+  stickman_2d: {
+    num: 6, label: "2D Stickman Story Shorts", kind: "stylized", method: "code", imageMode: "character",
+    style: "flat outlined 2D stickman characters (round heads, thin line limbs, simple expressive faces) on flat illustrated maps (bedroom, classroom, office, street, park), clean bold outlines, bright flat colors, vertical 9:16",
+    palette: "bright flat colors with bold dark outlines",
+    sound: "Voice-over narration; rendered in Three.js with style \"2d\".",
+    codeNote: "The Three.js renderer draws stickmen itself, so image AI is optional (concept art only).",
+    scriptSpec: "a looping 60-70 s plot-twist story with flat stickman characters",
+    defaultLocation: "a flat illustrated classroom with bold outlines and bright colors",
+    names: ["FlatStickTales", "OutlineTwist", "LineFolkStories", "StickLoopTV", "TwoDeeTwists", "InkStickHour", "DrawnToLoop", "FlatFrameFables", "StickmanSignal", "LoopLineLab"],
+    stories: [
+      { title: "The Eraser That Deletes Time", hook: "An artist accidentally rubs out yesterday's biggest mistake." },
+      { title: "Coffee Shop of Unsent Texts", hook: "Every cup served reveals a message someone was too scared to send." },
+      { title: "The Cat Who Runs the Subway", hook: "One stray tabby keeps the midnight train on schedule." },
+      { title: "Two Minutes Before Midnight", hook: "A courier races across a neon city with a shrinking envelope." },
+      { title: "The Umbrella Thief", hook: "He only steals yellow umbrellas until it starts raining backwards." },
+      { title: "Paper Plane Promise", hook: "A folded note travels five blocks and changes two strangers' lives." },
+      { title: "The Broken Alarm Clock", hook: "It rings 30 seconds before something embarrassing happens." },
+      { title: "Midnight Bakery", hook: "Each pastry lets you relive one small happy memory." },
+      { title: "Chalkboard Portal", hook: "A bored student draws a door and hears knocking from behind it." },
+      { title: "The Quiet Rival", hook: "Two street skaters compete for the same empty rooftop rink." }
+    ]
+  },
+  geography: {
+    num: 7, label: "Geography", kind: "stylized", method: "flow", imageMode: "subject",
+    style: "Cinematic 3D geographic visualization: photoreal satellite-style terrain with real-looking mountains, rivers, coastlines, and forests; soft volumetric clouds; glowing thin border lines and route lines drawn as light on the ground; slow aerial drone and globe-orbit camera moves; natural daylight with a warm key and cool shadow; crisp detail, no cartoon look, vertical 9:16",
+    palette: "natural terrain tones, warm key light, cool shadow, glowing border lines",
+    sound: "Clips are silent; narration and music are added in the edit.",
+    rules: ["FACT SHEET first: every claim one line with a confidence tag (solid / commonly stated / disputed or uncertain); write \"about\" for rounded figures and give the year of any population or area number.", "Disputed borders and names: say it is disputed and describe each position neutrally.", "Show places as terrain and light, not flags or logos; place names go in an OVERLAY LIST, never inside the clip.", "One shot size and one smooth camera move per clip; keep the same sun direction and season."],
+    defaultLocation: "a river valley on a national border seen from a high orbit",
+    names: ["MapMindDaily", "BorderLogic", "WhyItsShaped", "TerrainTales", "GlobeOrbitTV", "RiverLineStories", "ContourClub", "OddBordersLab", "AtlasAfterDark", "LatLongLore"],
+    stories: []
+  },
+  history: {
+    num: 8, label: "History", kind: "realistic", method: "flow", imageMode: "subject",
+    style: "Cinematic historical reenactment, realistic film look: period-accurate architecture, costume, tools, and materials; dramatic natural or firelight lighting with a warm key and cool shadow; shallow depth of field, slow dolly and handheld-steady camera moves; fine film grain; muted earthy palette; people shown as anonymous fictional figures, silhouettes, backs of heads, hands, or crowds, never close-up faces of named real people; vertical 9:16",
+    palette: "muted earthy palette, warm key, cool shadow",
+    sound: "Clips are silent by default; narration is added in the edit.",
+    rules: ["FACT SHEET required: dates with era, legends marked \"according to tradition\", scholarly disputes marked; no invented quotes, numbers or named witnesses.", "Real named people appear only as silhouettes, statues, distant portraits, hands or off-frame.", "Wars and atrocities: respectful, non-graphic, no glorifying; show consequence.", "Say the century and region in each prompt and list what must not appear (no modern items, wrong armour or wrong writing)."],
+    defaultLocation: "a stone harbor city in the 14th century at dawn, fishing boats and wooden cranes",
+    names: ["TurningPointTV", "WhatReallyHappened", "ForgottenDayFiles", "EraInFocus", "TheDayBefore", "LostCityLedger", "PastPlayback", "ChronoShorts", "MythVsRecord", "AncientAfterDark"],
+    stories: []
+  },
+  pov: {
+    num: 9, label: "POV 3D Story", kind: "stylized", method: "flow", imageMode: "character",
+    style: "First-person point-of-view 3D animated film, stylized game-cinematic look: the camera is the viewer's eyes at eye level with natural head bob, breathing sway, and small look-around turns; the viewer's own hands and forearms appear at the bottom of the frame (same skin tone, sleeves, and accessories in every clip) and interact with props; other characters are rounded stylized 3D with expressive faces and look straight into the lens; rich materials, soft cinematic lighting with contact shadows; the viewer's face is never shown; vertical 9:16",
+    palette: "soft cinematic lighting, rich materials",
+    sound: "Other characters may speak to the viewer, 20 words or fewer per 10-second clip, each with a one-line VOICE LOCK reused word for word. The viewer never speaks aloud. No music or text in the clip.",
+    rules: ["HANDS LOCK in the continuity guide: left and right hand, skin tone, sleeve colour, ring or watch, and what each hand holds at the start and end of every clip.", "Never show the camera body or the viewer's face.", "Speakers look into the lens; every location change is a walk or a door.", "Each clip has a complete action chain (reach, grab, open, enter): no teleporting, no props from nowhere."],
+    defaultLocation: "a cozy stylized 3D night-shift reception desk with warm lamp light",
+    names: ["POVYouAre", "FirstPersonFiles", "YourEyesOnly", "POVPlotTwist", "ThroughYourEyes", "HandsOnStories", "WhatYouSaw", "POVNightShift", "StepIntoTV", "YouAreThere"],
+    stories: []
+  },
+  ghibli: {
+    num: 10, label: "Anime Ghibli-style Studio", kind: "stylized", method: "flow", imageMode: "character",
+    style: "Hand-painted 2D animation in a gentle pastoral fantasy style: lush watercolor and gouache backgrounds with soft cloud skies, detailed grass, trees, and wooden houses; characters drawn as soft hand-inked cel animation with simple round faces, small dot or oval eyes, warm natural skin tones, and flat soft shading; slow, calm camera drifts and pans; warm golden-hour or soft overcast light; light wind moving hair, leaves, and cloth; subtle film grain; vertical 9:16",
+    palette: "watercolor greens, warm golden hour, soft overcast blues",
+    sound: "Silent clips; the edit adds soft ambience and a quiet piano or strings bed; narration is gentle and slow.",
+    rules: ["Originality: never name Studio Ghibli, its films, directors or characters; say \"hand-painted pastoral fantasy\" in prompts.", "Each clip is one calm moment with small motion (steam, hair, leaves, a spoon stirring) and one detail of food, weather or nature.", "Lock hair, clothes and one accessory per character; child characters stay innocent and fully clothed.", "Emotion in small gestures; describe eyes and eyebrows per beat."],
+    defaultLocation: "a small hill-town bakery with wooden beams, steaming bread and a window onto a green valley",
+    names: ["QuietValleyTales", "KettleAndCloud", "HillTownHours", "SoftWindStudio", "GouacheGarden", "SleepyStationStories", "WarmBreadWonder", "PastoralPages", "LanternLaneTV", "RainOnTheBusStop"],
+    stories: []
+  },
+  anime: {
+    num: 11, label: "Anime", kind: "stylized", method: "flow", imageMode: "character",
+    style: "Modern high-budget anime, 2D cel-shaded animation with clean confident line art: expressive large eyes with highlights, sharp hair shapes, dramatic cel shading and rim light, painted detailed backgrounds, fast dynamic camera with low angles and tracking shots, speed lines, impact frames, smear frames, glowing energy and particle effects where the story needs them, saturated cinematic color grading, vertical 9:16",
+    palette: "saturated cinematic grade with one fixed energy colour",
+    sound: "Choose per story: silent clips with narration (default), or spoken lines (20 words or fewer per 10 s) with a VOICE LOCK per speaker.",
+    rules: ["Original cast and world only: no existing anime characters, titles, named techniques or logos.", "Characters look clearly adult unless the story needs a child; nobody is sexualized; fights are stylized and non-graphic.", "Fight clips: each beat is a camera move plus a body action (windup, strike, reaction), max 3 beats per 10 s, end on a held pose.", "Continuity guide per character: hair shape and colour, eye colour, outfit with 2 colours, one accessory, energy colour (fixed)."],
+    defaultLocation: "a rain-soaked rooftop above a neon floating city at dusk",
+    names: ["CelStrikeStudio", "SpeedLineStories", "RivalRising", "LastTrainWorlds", "ImpactFrameTV", "DuelAtDawn", "RimLightRealm", "SmearFrameShorts", "PowerCostTales", "NeonCelCity"],
+    stories: []
+  },
+  science: {
+    num: 12, label: "Science", kind: "realistic", method: "flow", imageMode: "subject",
+    style: "Cinematic 3D scientific visualization in a premium documentary style: physically plausible lighting, macro and microscopic detail, translucent cutaway views of cells, machines, and planets, volumetric light and particles, smooth slow camera moves that travel in or out through scale, clean dark or natural backgrounds with one clear focal subject, realistic materials, no cartoon look, vertical 9:16",
+    palette: "clean dark backgrounds, one locked colour per thing (for example oxygen red, water blue)",
+    sound: "Clips are silent; narration and a subtle ambient bed are added in the edit.",
+    rules: ["FACT SHEET required with confidence tags; label hypotheses and thought experiments as hypothetical; no pseudoscience, no cures or medical promises, no invented statistics or studies.", "Say in each prompt what the viewer is looking at and its size in words; size labels go in the OVERLAY LIST, not in the clip.", "One idea per clip in cause-and-effect order: setup, mechanism, result, surprise, takeaway.", "Lock a colour per thing in the continuity guide and keep it fixed."],
+    defaultLocation: "inside a human lung capillary, translucent cutaway, a single red blood cell in focus",
+    names: ["ScaleJourneyTV", "HowItReallyWorks", "WhatIfPhysics", "MicroToMacro", "CutawayScience", "InsideTheBolt", "DeepScaleLab", "WhyIceFloats", "AtomsToGalaxies", "ClearCauseTV"],
+    stories: []
+  }
+};
+
+/* Niches that get the Random 5 Stories picker (edit this set to change it). */
+const STORY_PICKER_NICHES = new Set(["roblox", "what_if", "stickman_2d", "stickman_3d"]);
+
+/* Story translations, same order as each niche's stories array. [title, hook] */
+const STORY_TRANSLATIONS = {
+  roblox: {
+    tl: [["Ang Patakaran ng 10 Segundo sa Pinto","Huwag buksan ang kumakatok na pinto hangga't hindi ka nakakabilang ng sampu."],["Huling Upuan sa Bus sa Gabi","Sumusunod ang bawat pasahero sa patakaran ng tahimik na bintana, hanggang may lumabag."],["Ang Elevator na Lumalaktaw sa Ika-4 na Palapag","May sticky note sa loob na nagsasabi kung ano ang gagawin kapag umilaw ng berde ang button."],["Huwag Magbenta ng Anino Pagkagat ng Dilim","Bumibili ang isang tindero sa kalye ng mga anino kapalit ng gintong bloke, pero may isang kondisyon."],["Ang Patakaran ng Kampana ng Paaralan","Kapag dalawang beses tumunog ang kampana, walang kikilos sa loob ng 60 segundo."],["Laging Mag-iwan ng Isang Ilaw na Bukas","Pinatay ng bagong kasama sa bahay ang bumbilya sa pasilyo at may nagising."],["Ang Sira ng Vending Machine","Kapag pinindot ang B4, may lalabas na papel na humuhula ng susunod mong pagkakamali."],["Tatlong Patakaran sa Kainan sa Kanto","Umorder ng kahit ano sa menu, huwag lang magbigay ng tip na pilak na barya."],["Babala ng Antena sa Bubong","Kapag mabilis kumurap ang pulang ilaw, isara at i-lock ang bawat bintana sa inyong lugar."],["Huwag Lumingon Kapag May Sumipol","May sumisipol ng eksaktong pangalan mo mula sa walang taong eskinita."]],
+    taglish: [["The 10-Second Door Rule","Huwag mong bubuksan ang pinto na kumakatok bago ka magbilang ng ten."],["Last Seat sa Night Bus","Sumusunod ang lahat ng pasahero sa silent window rule, hanggang may sumuway."],["Ang Elevator na Skip ang Floor 4","May sticky note sa loob na nagsasabi ng gagawin kapag green ang ilaw ng button."],["Don't Ibenta ang Shadow Mo Pag Gabi","May street vendor na bumibili ng shadow kapalit ng gold blocks, pero may catch."],["The School Bell Rule","Kapag two times tumunog ang bell, walang gagalaw for 60 seconds."],["Always Leave One Light On","Pinatay ng bagong roommate ang bulb sa hallway, at may nagising."],["The Vending Machine Glitch","Pag pinindot mo ang B4, may note na lalabas na nag-predict ng next mistake mo."],["Three Rules sa Corner Diner","Umorder ka ng kahit ano sa menu, basta never mag-tip ng silver coin."],["The Rooftop Antenna Warning","Pag mabilis mag-blink ang red light, i-lock ang lahat ng window sa block ninyo."],["Never Lumingon sa Whistle","May sumisipol ng exact name mo galing sa empty alley."]]
+  },
+  what_if: {
+    tl: [["Ang Buton na Nilalaktawan ang Bukas","Nakakita ang isang klerk na patag ang mukha ng pulang buton na nagbubura ng isang araw, at ng isang tao."],["Ang Payong na Binabaligtad ang Ulan","Tuyo ang may hawak nito, pero nababasa ang kanyang anino."],["Ang Palapag na Libre sa Elevator","Lumilitaw ang ika-13 palapag para lang sa mga taong may dalang sikreto."],["Ang Baryang Laging Tama ang Bagsak","Tama ang bawat pitik, at kapalit ng bawat tamang pitik ay isang alaala."],["Ang Salamin na Nahuhuli","Tatlong segundong huli ang repleksyon mo sa salamin, hanggang sa hindi na."],["Ang Aklat sa Aklatan na Nag-a-update","Sa bawat pagbukas, palapit nang palapit ang wakas sa buhay ng bumabasa."],["Ang Poste ng Ilaw na Bumoboto","Nagiging berde ang ilaw sa kalye kapag nagkakasundo ang bayan, at pula kapag nagsisinungaling ito."],["Ang Utang sa Duwende ng Hardin","Binabantayan niya ang isang bahay at humihingi ng isang pabor bawat panahon."],["Ang Tahimik na Telepono sa Kalsada","Lahat ng sinabi sa loob ay nakakalimutan ng lahat, maliban sa tumawag."],["Ang Utang sa Relong Pambulsa","Pinapahiram ka ng relo ng sampung minuto, tapos sampung taon ang hihingin."]],
+    taglish: [["The Button na Nag-skip ng Tomorrow","Nakakita ng red button ang flat-faced na clerk na nagde-delete ng isang araw, at ng isang tao."],["Ang Umbrella na Nagre-reverse ng Rain","Dry ang may hawak, pero nababasa ang shadow niya."],["Ang Libreng Floor sa Elevator","Lumalabas ang Floor 13 para lang sa mga may dalang secret."],["Ang Coin na Laging Tama ang Bagsak","Tama ang bawat flip, at may kapalit na isang memory ang bawat tamang flip."],["Ang Mirror na May Delay","Three seconds late ang reflection mo sa mirror, hanggang sa hindi na."],["Ang Library Book na Nag-a-update","Tuwing binubuksan, palapit nang palapit ang ending sa buhay ng reader."],["Ang Lamp Post na Bumoboto","Nagiging green ang street lamp kapag nagkakasundo ang town, at red kapag nagsisinungaling."],["Ang Utang sa Garden Gnome","Binabantayan niya ang isang bahay at humihingi ng isang favor kada season."],["Ang Quiet Phone Booth","Lahat ng sinabi sa loob ay nakakalimutan ng lahat, maliban sa caller."],["Ang Pocket Watch Loan","Pinapahiram ka ng watch ng ten minutes, tapos ten years ang hihingin."]]
+  },
+  stickman_3d: {
+    tl: [["Ang Maliit na Robot na Taga-ayos","Inaayos ng kinakalawang na robot sa mesa ang basag na relong kumokontrol sa buong silid."],["Parola sa Ibabaw ng Ulap","Ginagabayan ng nag-iisang tagapag-alaga ang mga airship sa gitna ng gintong bagyo."],["Ang Nawalang Laruang Tren","Pagkapatay ng ilaw, umaalis ang tren sa attic papunta sa hindi kilalang estasyon."],["Sikreto ng Kagubatang Salamin","Bawat puno ay tumutunog ng ibang nota kapag nagsasabi ng totoo ang manlalakbay."],["Ang Huling Gumagawa ng Parol","Ayaw lumipad ng isang parol hangga't hindi natutupad ang isang pangako."],["Kusinang Nagpapalit ng Grabidad","Isang malikot na kusinero ang naghahain ng sopas habang nagpapalit ang grabidad kada 10 segundo."],["Ang Mekanikal na Kuwago","Ginawa para maghatid ng sulat, pero nagsimula itong magdala ng mga liham mula sa hinaharap."],["Karagatan sa Tasa ng Tsaa","Tumakas ang maliit na barkong pirata mula sa porselanang tasa habang almusal."],["Ang Taga-ipon ng Ulan","Binobote niya ang mga bagyong kulog para pailawin ang natutulog na bayan sa bundok."],["Astronaut sa Salamin","Nakakita siya ng bakas ng paa sa buwan na kapareho ng kanyang bota."]],
+    taglish: [["Ang Tiny Repair Bot","Inaayos ng rusty na desk robot ang basag na watch na kumokontrol sa buong room."],["Lighthouse sa Ibabaw ng Cloud","Ginagabayan ng lonely keeper ang mga airship sa golden thunderstorm."],["Ang Lost Toy Train","Pag namatay ang ilaw, aalis ang train sa attic papunta sa unknown station."],["Secret ng Glass Forest","Bawat tree ay tumutunog ng ibang note kapag nagsasabi ng totoo ang traveler."],["Ang Last Lantern Maker","Ayaw tumaas ng isang floating lantern hangga't hindi natutupad ang promise."],["Gravity Flip Kitchen","Naghahain ng soup ang clumsy na chef habang nagpapalit ang gravity kada 10 seconds."],["Ang Mechanical Owl","Ginawa para mag-deliver ng mail, pero nagsimula itong magdala ng letters galing sa future."],["Ocean sa Teacup","Tumakas ang tiny pirate ship sa porcelain cup habang breakfast."],["Ang Rain Collector","Binobote niya ang thunderstorms para pailawin ang sleeping mountain town."],["Mirror Astronaut","Nakakita siya ng footprints sa moon na kapareho ng boots niya."]]
+  },
+  stickman_2d: {
+    tl: [["Ang Pambura na Nagbubura ng Oras","Aksidenteng nabura ng isang artista ang pinakamalaking pagkakamali kahapon."],["Kapehan ng mga Hindi Naipadalang Mensahe","Bawat tasang inihain ay naglalantad ng mensaheng natakot ipadala ng isang tao."],["Ang Pusang Namamahala sa Subway","Isang pusang gala ang nagpapanatiling nasa oras ang tren sa hatinggabi."],["Dalawang Minuto Bago Maghatinggabi","Humahabol ang isang kuryer sa buong lungsod na puno ng neon dala ang sobreng lumiliit."],["Ang Magnanakaw ng Payong","Dilaw na payong lang ang ninanakaw niya, hanggang magsimulang umulan pabalik."],["Pangako ng Papel na Eroplano","Limang kanto ang nilakbay ng nakatuping sulat at binago nito ang buhay ng dalawang estranghero."],["Ang Sirang Alarm Clock","Tumutunog ito 30 segundo bago may mangyaring nakakahiya."],["Panaderya sa Hatinggabi","Bawat tinapay ay hahayaan kang balikan ang isang maliit na masayang alaala."],["Portal sa Pisara","Gumuhit ng pinto ang nababagot na estudyante at may narinig na katok mula sa likod nito."],["Ang Tahimik na Karibal","Dalawang skater sa kalye ang nag-aagawan sa iisang walang taong skating rink sa bubong."]],
+    taglish: [["Ang Eraser na Nagde-delete ng Time","Aksidenteng nabura ng artist ang pinakamalaking mistake kahapon."],["Coffee Shop ng Unsent Texts","Bawat cup na inihain ay nagpapakita ng message na natakot ipadala ng isang tao."],["Ang Cat na Nagpapatakbo ng Subway","Isang stray tabby ang nagpapanatili sa schedule ng midnight train."],["Two Minutes Bago ang Midnight","Humahabol ang courier sa neon city dala ang envelope na lumiliit."],["Ang Umbrella Thief","Yellow umbrellas lang ang ninanakaw niya, hanggang magsimulang umulan nang paurong."],["Paper Plane Promise","Limang blocks ang nilakbay ng folded note at binago nito ang buhay ng dalawang strangers."],["Ang Broken Alarm Clock","Tumutunog ito 30 seconds bago may mangyaring nakakahiya."],["Midnight Bakery","Bawat pastry ay hahayaan kang balikan ang isang small happy memory."],["Chalkboard Portal","Gumuhit ng door ang bored na student at may narinig na katok mula sa likod nito."],["Ang Quiet Rival","Dalawang street skaters ang nag-aagawan sa iisang empty rooftop rink."]]
+  }
+};
+const LANG_KEYS = { "English": "en", "Tagalog": "tl", "Taglish": "taglish" };
+const langKey = () => LANG_KEYS[$("studio-lang").value] || "en";
+
+
+const PLATFORMS = {
+  facebook:  { label: "Facebook Reels", thumbRatio: "9:16 (1080x1920, face inside the safe zone)", pfpSpec: "1:1 square (360x360+, cropped to circle)", bannerSpec: "820x312 page cover (keep focal content centered for mobile crop)" },
+  tiktok:    { label: "TikTok", thumbRatio: "9:16 (1080x1920, leave the bottom 20% clear for caption UI)", pfpSpec: "1:1 square (centered subject, cropped to circle)", bannerSpec: "9:16 profile background (1080x1920, clean center)" },
+  yt_shorts: { label: "YouTube Shorts", thumbRatio: "9:16 (1080x1920)", pfpSpec: "1:1 square (800x800, cropped to circle)", bannerSpec: "2560x1440 (keep logo and text inside the centered 1546x423 safe zone)" },
+  youtube:   { label: "YouTube (long)", thumbRatio: "16:9 (1280x720)", pfpSpec: "1:1 square (800x800, cropped to circle)", bannerSpec: "2560x1440 (keep logo and text inside the centered 1546x423 safe zone)" },
+  instagram: { label: "Instagram Reels", thumbRatio: "9:16 (1080x1920, keep key subject inside the 4:5 grid crop)", pfpSpec: "1:1 square (320x320+, cropped to circle)", bannerSpec: "16:9 story highlight backdrop matching the niche palette" }
+};
+
+const IMAGE_SITES = {
+  flow:       { label: "Google Flow (Image mode)", how: "In Google Flow's prompt box choose Image (not Video), pick the newest Nano Banana in the model picker, paste the block, generate, and save the best result to the project. Model lists change fast, so check the picker before naming a version." },
+  higgsfield: { label: "Higgsfield", how: "Open the Higgsfield image generator, choose the newest Nano Banana in the model picker, paste the block, and generate." },
+  nanobanana: { label: "Nano Banana (other apps)", how: "Paste the same block. If the site has a separate negative-prompt box, put the AVOID line there; if not, leave it in the prompt." },
+  other:      { label: "Any other image AI", how: "Paste the same block. If the site has a separate negative-prompt box, put the AVOID line there; if not, leave it in the prompt." }
+};
+
+const IMAGE_VARIANTS = {
+  sheet:  { label: "Character sheet (default, 5 views)", layout: "one image on a plain light-gray studio background with even soft lighting. Show the same person in five views in one row: front full body, three-quarter full body, left profile, back view, and a large front face close-up. Same face, hair, and outfit in every view.", ratio: "16:9 or 3:2" },
+  face:   { label: "Face anchor (1 close-up)", layout: "one front face close-up, neutral expression, looking straight at the camera, 85mm lens, soft key light.", ratio: "1:1 or 4:5" },
+  hero:   { label: "Hero full body", layout: "one full-body standing pose placed inside the character's setting.", ratio: "9:16" },
+  expr:   { label: "Expression sheet (4 faces)", layout: "four close-ups of the same face in one image: neutral, anger, sadness, smirk, same lighting.", ratio: "1:1 or 3:2" },
+  duo:    { label: "Both leads together", layout: "a two-shot of the protagonist and antagonist facing each other, each keeping their own look.", ratio: "9:16" }
+};
+
+/* ---------- element refs ---------- */
+const $ = (id) => document.getElementById(id);
+const nicheEl = $("studio-niche"), platformEl = $("studio-platform"), genreEl = $("studio-genre"), genreField = $("genre-field");
+const lengthEl = $("studio-length"), langEl = $("studio-lang"), imageSiteEl = $("studio-image-site"), imageAutoTag = $("image-auto-tag");
+const topicEl = $("studio-topic"), channelEl = $("studio-channel-name");
+const charNameEl = $("studio-char-name"), charGenderEl = $("studio-char-gender"), charVariantEl = $("studio-char-variant"), charDescEl = $("studio-char-desc"), locationEl = $("studio-location");
+const frameAEl = $("studio-frame-a"), frameBEl = $("studio-frame-b"), itemsEl = $("studio-items"), furnitureEl = $("studio-furniture");
+const storySectionEl = $("story-picker-section"), storyGridEl = $("story-grid"), nameChipsEl = $("name-chips"), toastEl = $("studio-toast");
+const cardFrame = $("card-frame"), cardItems = $("card-items");
+const out = {};
+["master", "items-ai", "image-char", "image-loc", "frame-first", "frame-last", "frame-clip", "items", "furniture", "channel", "thumbnail", "pfp", "banner"].forEach((k) => (out[k] = $("out-" + k)));
+
+let currentFive = [], selectedStory = 0, charDirty = false;
+
+/* ---------- helpers ---------- */
+function shuffle(a) { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove("show"), 1900); }
+async function copyText(text, label) {
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t);
+  }
+  toast(label || "Copied to clipboard!");
+}
+const niche = () => NICHES[nicheEl.value];
+const isDrama = () => nicheEl.value === "ai_drama";
+const genre = () => GENRES[genreEl.value];
+
+function realismLock() {
+  return "photorealistic live-action cinematic still, shot on ARRI Alexa 35 with a 50mm lens, shallow depth of field, natural skin texture with visible pores, realistic eyes with catchlights, subtle film grain, " + genre().look + ", cinematic color grade, not CGI, not cartoon, not plastic skin";
+}
+function lookLock() {
+  return isDrama() ? realismLock() : niche().style;
+}
+function paletteText() { return isDrama() ? genre().look : niche().palette; }
+function storyText(key, idx) {
+  const base = NICHES[key].stories[idx];
+  const tr = STORY_TRANSLATIONS[key] && STORY_TRANSLATIONS[key][langKey()];
+  return tr ? { title: tr[idx][0], hook: tr[idx][1] } : base;
+}
+function activeTopic() {
+  const custom = topicEl.value.trim();
+  if (custom) return custom;
+  if (STORY_PICKER_NICHES.has(nicheEl.value) && currentFive[selectedStory] !== undefined) { const s = storyText(nicheEl.value, currentFive[selectedStory]); return s.title + " — " + s.hook; }
+  return "pick a high-retention concept with a strong twist ending";
+}
+const channelName = () => channelEl.value.trim() || "[let AI choose a catchy name for this niche]";
+const charName = () => charNameEl.value.trim() || "the lead";
+const locationText = () => locationEl.value.trim() || niche().defaultLocation;
+function lockLine() {
+  const lines = charDescEl.value.split("\n").map((l) => l.replace(/^[A-Z ]+:\s*/, "").trim()).filter(Boolean);
+  return charName() + ": " + lines.join("; ");
+}
+const csv = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+/* ---------- character randomizer ---------- */
+function randomCharacter() {
+  const g = charGenderEl.value;
+  const age = 24 + Math.floor(Math.random() * 20);
+  if (niche().kind === "realistic") {
+    const faces = ["oval face, defined jaw, high cheekbones", "heart-shaped face, soft jaw, wide-set eyes", "long face, strong chin, prominent brow", "round face, full cheeks, gentle jaw"];
+    const eyes = ["deep-set dark brown eyes", "almond hazel eyes with heavy lids", "narrow dark eyes with a slight downturn", "wide brown eyes with long lashes"];
+    const skin = ["warm olive skin", "deep brown skin", "light tan skin with freckles", "medium golden-brown skin"];
+    const marks = ["a small scar through the right eyebrow", "a mole under the left eye", "a dimple on the left cheek only", "a faint scar along the chin"];
+    const hairW = ["long black hair in a low loose ponytail with flyaways", "shoulder-length dark brown wavy hair tucked behind one ear", "short black bob with a side part"];
+    const hairM = ["short black hair, textured and slightly messy", "close-cropped dark hair with a faded side", "medium-length wavy brown hair pushed back"];
+    const bodies = ["average height, slim build, upright but tired posture", "tall, lean build, guarded shoulders", "short, sturdy build, quick purposeful posture"];
+    const outfits = ["charcoal #2B2B2E wool coat, cream #EDE6D6 blouse, black trousers, worn leather boots, a thin silver watch", "navy #1F2A44 shirt, grey #6B6F76 jacket, dark jeans, scuffed brown shoes, a plain leather strap bracelet", "deep green #234F3B knit sweater, black skirt or trousers, ankle boots, small gold hoop earrings"];
+    const asym = ["left brow sits slightly higher than the right", "the right eye is a touch smaller than the left", "the smile pulls a little higher on one side"];
+    return "SUBJECT: " + age + "-year-old " + g + ", the lead of the story\nFACE: " + pick(faces) + ", " + pick(eyes) + ", straight brows, defined nose, " + pick(skin) + " with visible pores and fine lines; " + pick(asym) + "; " + pick(marks) + "\nHAIR: " + pick(g === "woman" ? hairW : hairM) + "\nBODY: " + pick(bodies) + "\nOUTFIT: " + pick(outfits);
+  }
+  const hair = ["short spiky black hair", "long brown hair in a bun", "curly red hair", "straight blond bob", "no hair, round bald head"];
+  const outfit = ["yellow #F4C430 hoodie and blue #2F5DA8 jeans", "red #C0392B jacket and grey #7F8C8D pants", "green #2E8B57 sweater and brown #6B4F36 trousers", "purple #6C3FA0 shirt and black shorts"];
+  const acc = ["round glasses", "a striped scarf", "a small backpack", "a cap worn backwards", "a wristwatch"];
+  return "SUBJECT: original " + g + " character, adult, the lead of the story\nLOOK: " + pick(hair) + ", " + pick(outfit) + ", " + pick(acc) + "\nEXPRESSION: curious and a little nervous";
+}
+function refreshCharacter(force) {
+  if (force || !charDirty) { charDescEl.value = randomCharacter(); charDirty = false; }
+}
+
+/* ---------- story picker ---------- */
+function pickFive() {
+  const n = niche();
+  if (!STORY_PICKER_NICHES.has(nicheEl.value) || !n.stories.length) { currentFive = []; storySectionEl.classList.add("hidden"); storyGridEl.innerHTML = ""; return; }
+  storySectionEl.classList.remove("hidden");
+  $("story-picker-note").textContent = "Active for: " + [...STORY_PICKER_NICHES].map((k) => NICHES[k].label).join(", ") + ". Stories follow the language you picked (English, Tagalog, Taglish). A custom topic above overrides the selected story." + (langKey() === "en" && $("studio-lang").value !== "English" ? " Korean / Other: stories stay in English; the script prompt still writes in your language." : "");
+  currentFive = shuffle(n.stories.map((_, i) => i)).slice(0, 5); selectedStory = 0; renderStories();
+}
+function renderStories() {
+  storyGridEl.innerHTML = "";
+  currentFive.forEach((storyIdx, i) => {
+    const s = storyText(nicheEl.value, storyIdx);
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "story-card" + (i === selectedStory ? " active" : "");
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", i === selectedStory ? "true" : "false");
+    const t = document.createElement("strong"); t.textContent = (i + 1) + ". " + s.title;
+    const h = document.createElement("span"); h.textContent = s.hook;
+    b.append(t, h);
+    b.addEventListener("click", () => { selectedStory = i; renderStories(); update(); });
+    storyGridEl.appendChild(b);
+  });
+}
+function renderNames() {
+  const picks = shuffle(niche().names).slice(0, 5); nameChipsEl.innerHTML = "";
+  picks.forEach((name) => {
+    const c = document.createElement("button"); c.type = "button"; c.className = "name-chip"; c.textContent = name;
+    c.addEventListener("click", () => { channelEl.value = name; nameChipsEl.querySelectorAll(".name-chip").forEach((x) => x.classList.remove("active")); c.classList.add("active"); update(); toast('Channel name set to "' + name + '"'); });
+    nameChipsEl.appendChild(c);
+  });
+}
+
+/* ---------- prompt builders ---------- */
+function buildScript() {
+  const n = niche(), plat = PLATFORMS[platformEl.value], clips = parseInt(lengthEl.value, 10), secs = clips * 10;
+  const head = "Niche: " + n.label + "\nPlatform: " + plat.label + "\nChannel Name: " + channelName() + "\nVoice / caption language: " + langEl.value + " (clip prompts stay in English)\nTopic: " + activeTopic() + "\nLength: " + secs + " s";
+  if (isDrama()) {
+    const g = genre();
+    return "Act as a senior short-drama writer and Google Flow (Veo) prompt engineer.\n" + head + "\nGenre: " + g.label + " — look " + g.look + "; lighting " + g.light + "; camera " + g.camera + "; hook " + g.hook + "; pacing " + g.pace + ".\n\nDeliver in this order (one section at a time):\n1. CHARACTER BIBLE: protagonist and antagonist (visually distinct, names that fit the setting and sound clearly different). For each: face, hair, body, outfit, VOICE LOCK LINE, one CHARACTER LOCK LINE reused word for word.\n2. WORLD: one SETTING LOCK LINE per location (real region, materials, wear, props, weather, time of day) plus a short layout sketch.\n3. SCRIPT: timed beats, then a line-by-line DIALOGUE SCRIPT where the characters talk TO EACH OTHER.\n4. " + clips + " SCENE PROMPTS, one per 10-second clip, labelled \"Scene N (10 s = 10 credits)\". Each: shot type + camera move, lock lines, a step-by-step action chain with seconds, setting lock line, lighting and palette, \"" + REELS_LINE + "\", the dialogue with who speaks to whom, " + FLAWLESS_LOCK + " Then end with: \"" + CLEAN_END + "\"\n5. CREDIT BUDGET: " + clips + " clips x 10 = " + secs + " credits (about " + secs * 2 + " with one retry per clip).\n\nRules: max 2 characters per shot, one main action per shot, keep eye-lines and screen direction consistent, never paraphrase a lock line, props never vanish or multiply. Hook in the first 3 seconds. All characters are fictional adults, never based on real people, no brand logos.";
+  }
+  if (n.method === "flow") {
+    const rules = (n.rules || []).map((r) => "- " + r).join("\n");
+    return "Act as a senior short-form video writer and Google Flow prompt engineer.\n" + head + "\n\nSTYLE LOCK (paste word for word into every clip prompt):\n\"" + n.style + "\"\n\nSound rule: " + n.sound + "\n\nDeliver:\n1. Short summary, clip count (" + clips + " clips x 10 s = " + clips * 10 + " credits, about " + clips * 20 + " with one retry per clip) and a CONTINUITY GUIDE (subjects, palette, light direction, place, props, the rule of the story).\n2. One copyable prompt per clip (\"Clip N of " + clips + "\"). Each holds: exact duration and aspect ratio; the STYLE LOCK word for word; subjects in view; place, light, props and their state; opening composition; 2 to 4 timed beats totalling exactly 10 s with framing and camera move; the final-frame description; the sound rule; \"no text, captions, logos, or watermarks\"; the Reels safe-zone line.\n3. After Clip 1, every prompt opens with: \"Use the attached final-frame screenshot from the previous clip as the starting image. Match its composition and continue the existing action.\" End each clip on a readable held frame, never a dissolve or flash.\n4. Narration script (about 20-25 words per 10 s), then a checked English .srt and an OVERLAY LIST of labels and dates added in the edit.\nRules:\n" + rules + "\n- Never base a character on a real person. No copyrighted characters, film or anime titles, studio logos or readable brand names. Violence is implied, never graphic.\n- Hook in the first 3 seconds; leave a reason to comment at the end.";
+  }
+  return "Act as a senior short-form viral scriptwriter for the \"" + n.label + "\" niche.\n" + head + "\n\nFormat: " + n.scriptSpec + ".\nVisual style (keep consistent in every beat): " + n.style + ".\nSound / voice: " + n.sound + (n.negatives ? "\nNever allow: " + n.negatives : "") + "\n\nDeliver:\n1. A one-line hook for the first 3 seconds.\n2. The full voice-over script split into beats (about " + secs + " s total), each beat with one short visual note matching the style above.\n3. A twist ending and a crisp call-to-action line.\n4. Post caption and 5 relevant hashtags.\nOriginal characters and worlds only; never copy a known video, game, character or brand.";
+}
+
+function buildCharImage() {
+  const n = niche(), v = IMAGE_VARIANTS[charVariantEl.value];
+  if (n.imageMode === "subject") {
+    return "Create a key visual reference image for a " + n.label + " video.\nSUBJECT: " + activeTopic() + "\nSETTING: " + locationText() + "\nSTYLE LOCK: " + n.style + "\nPALETTE: " + n.palette + "\nCOMPOSITION: one clear focal subject, clean uncluttered frame, strong foreground-to-background separation.\nOUTPUT: 9:16, high resolution.\nAVOID: text, labels, captions, watermark, logos, cartoon look, clutter.";
+  }
+  if (isDrama()) {
+    return "MASTER CHARACTER PROMPT: " + charName() + "\nCreate a photorealistic character reference of one fictional adult person.\n" + charDescEl.value.trim() + "\nEXPRESSION: neutral and calm, looking straight ahead\nLAYOUT: " + v.layout + "\nCAMERA: shot on ARRI Alexa 35, 50mm lens for full body, 85mm lens for the face, shallow depth of field.\nREALISM: " + realismLock() + "\nOUTPUT: " + v.ratio + ", high resolution.\nAVOID: text, labels, captions, watermark, logos, extra fingers, distorted hands, faces that change between views, cartoon look, plastic or airbrushed skin.";
+  }
+  return "CHARACTER REFERENCE: " + charName() + " (" + n.label + ")\nCreate a character reference of one original fictional adult character. Never copy a known character, brand or game asset.\n" + charDescEl.value.trim() + "\nSTYLE LOCK: " + n.style + "\nLAYOUT: " + v.layout.replace("the same person", "the same character").replace("neutral expression", "neutral expression") + "\nPALETTE: " + n.palette + "\nOUTPUT: " + v.ratio + ", high resolution.\nAVOID: text, labels, captions, watermark, logos, faces or outfits that change between views, off-style rendering." + (n.negatives ? " " + n.negatives : "");
+}
+function buildLocImage() {
+  const n = niche();
+  if (isDrama()) {
+    return "MASTER LOCATION PROMPT\nSETTING LOCK LINE: " + locationText() + ".\nPalette and lighting: " + genre().look + "; " + genre().light + ".\nREALISM: " + realismLock() + ".\nReal materials and reflections, believable scale, natural light direction matching the time of day, no impossible architecture, no readable brand logos.\nOUTPUT: 9:16, high resolution. No people, no text, no watermark.";
+  }
+  return "LOCATION REFERENCE (" + n.label + ")\nSETTING: " + locationText() + ".\nSTYLE LOCK: " + n.style + ".\nPALETTE: " + n.palette + ".\nOUTPUT: 9:16, high resolution. No people unless the style needs them, no text, no watermark.";
+}
+
+function frameBase() {
+  return "[Vertical 9:16, " + REELS_LINE + ".] " + lockLine() + ". Setting: " + locationText() + ". Lighting and palette: " + genre().light + "; " + genre().look + ". " + realismLock() + ".";
+}
+function buildFrameFirst() {
+  return "FIRST FRAME (0 s) — still image\n" + frameBase() + "\nWhat is on screen: " + (frameAEl.value.trim() || niche().frameA) + ".\nComposition: medium shot or close-up, face large and readable, eye-line and screen direction set for the rest of the scene.\n" + CLEAN_END;
+}
+function buildFrameLast() {
+  return "LAST FRAME (10 s) — still image\n" + frameBase() + "\nWhat is on screen: " + (frameBId()) + ".\nKeep the exact same face, hair, outfit, props and location as the first frame; only the action state changes. Hold a clean readable frame, never a dissolve or flash.\n" + CLEAN_END;
+}
+function frameBId() { return frameBEl.value.trim() || niche().frameB; }
+function buildFrameClip() {
+  const a = frameAEl.value.trim() || niche().frameA, b = frameBId();
+  return "[Duration: 10 seconds. Frames mode: start from the FIRST FRAME image and end exactly on the LAST FRAME image. " + REELS_LINE + ".]\n" + genre().camera + ". " + lockLine() + ". Setting: " + locationText() + ". Lighting: " + genre().light + ". " + realismLock() + ".\nAction chain: 0-3 s " + a + "; 3-7 s the action completes step by step with no skipped steps; 7-10 s " + b + ".\nAudio: ambient sound and " + genre().label.toLowerCase() + " music; if anyone speaks, name the speaker, the listener, the language (" + langEl.value + ") and the speaker's VOICE LOCK line, and keep the listener silent with lips closed.\n" + FLAWLESS_LOCK + "\n" + CLEAN_END;
+}
+
+function buildItemsAI() {
+  const g = genre();
+  return "Act as a film props master and production designer for a photorealistic AI drama.\nGenre: " + g.label + " (look " + g.look + "; lighting " + g.light + ")\nStory / topic: " + activeTopic() + "\nMain character: " + lockLine() + "\nMain location: " + locationText() + "\nLanguage of the story: " + langEl.value + " (write the lists in English because image AIs follow English best)\n\nDeliver, in this order:\n1. KEY ITEMS (5 to 8): the objects that matter to the plot. For each give: name, why it matters in the story, exact look (material, main colors with HEX codes, size, wear and marks), where it first appears, and who handles it.\n2. FURNITURE & SET DRESSING for each location (6 to 10 pieces): fixed position relative to the camera (left, right, center, background), material, color with HEX code, and wear that shows how long people have lived there.\n3. CONTINUITY RULES: props never vanish or multiply, state changes are listed per scene (door open or closed, cup full or empty), and hands hold the same item across cuts.\n4. One paste-ready IMAGE PROMPT per key item: a photorealistic prop reference on a plain light-gray studio background, three angles (front, three-quarter, detail close-up), even soft lighting, \"photorealistic, shot on ARRI Alexa 35, no text, no labels, no brand logos, no watermark\".\n5. One paste-ready INTERIOR PROMPT per location: SETTING LOCK LINE + the furniture list above in fixed positions + palette and lighting from the genre, 9:16, no people, no text, no watermark.\n\nRules: everything fictional, no real brand logos or readable brand names, nothing unsafe or graphic, items must be physically believable for the setting.\n\nIMPORTANT: end your reply with exactly these two lines so they can be pasted into the Studio fields:\nKEY ITEMS: item one, item two, item three\nFURNITURE: piece one, piece two, piece three";
+}
+
+function buildItems() {
+  const items = csv(itemsEl.value || niche().defaultItems);
+  return "PROP / ITEMS REFERENCE SHEET\nCreate a photorealistic prop reference sheet on a plain light-gray studio background with even soft lighting.\nITEMS (one per cell, each shown from three angles: front, three-quarter, close-up of the key detail): " + items.join("; ") + ".\nWear and age: realistic scuffs, fingerprints and small imperfections; exact colors and materials fixed so each item looks identical in every scene.\nREALISM: " + realismLock() + ".\nOUTPUT: 3:2, high resolution.\nAVOID: text, labels, captions, brand logos, watermark, extra or duplicated items, cartoon look.\nContinuity rule for every scene: props never vanish or multiply.";
+}
+function buildFurniture() {
+  const f = csv(furnitureEl.value || niche().defaultFurniture);
+  return "FURNITURE / INTERIOR PROMPT\nSETTING LOCK LINE: " + locationText() + ".\nFURNITURE AND SET DRESSING (fixed positions, same in every shot): " + f.join("; ") + ".\nLived-in details: cups, clutter, coats on hooks, wear on the furniture, believable scale and materials.\nPalette and lighting: " + genre().look + "; " + genre().light + ".\nREALISM: " + realismLock() + ".\nOUTPUT: one wide establishing shot, 9:16, high resolution. No people, no text, no watermark.";
+}
+
+function buildChannel() {
+  const n = niche(), plat = PLATFORMS[platformEl.value];
+  return "Suggest 15 memorable, brandable channel names for a " + n.label + " channel on " + plat.label + ".\nRequirements:\n- Short (1-2 words or a tight compound word), easy to spell and remember.\n- Fits the tone of \"" + n.label + "\" and stories like: \"" + activeTopic() + "\".\n- Group them into: (a) Punchy & Viral, (b) Cinematic / Brandable, (c) Minimal / Clean.\n- For your top 3 picks, add a 1-line tagline and a matching @handle idea.";
+}
+function buildThumb() {
+  const n = niche(), plat = PLATFORMS[platformEl.value];
+  return "Create a high-CTR thumbnail image for " + plat.label + " (" + plat.thumbRatio + ").\nNiche: " + n.label + "\nChannel: " + channelName() + "\nStory / Subject: " + activeTopic() + "\nArt Direction: " + lookLock() + "\nColor Palette: " + paletteText() + "\n\nComposition rules:\n- One face or one focal subject (or two leads in confrontation), one clear emotion, exaggerated more than in the video.\n- High-contrast rim lighting separating the subject from a simplified, slightly blurred background.\n- Leave clean empty space on one side for a 2-4 word overlay; add the text yourself in Canva or CapCut because image AIs misspell text.\n- Readable at phone-thumbnail size, no clutter, no tiny text, no watermark. Never promise something the video does not deliver.";
+}
+function buildPfp() {
+  const n = niche(), plat = PLATFORMS[platformEl.value];
+  return "Design a bold, instantly recognizable social media profile picture / avatar.\nPlatforms: Facebook, YouTube, TikTok, Instagram (selected platform: " + plat.pfpSpec + ")\nNiche: " + n.label + "\nChannel Name: " + channelName() + "\nArt Direction: " + lookLock() + "\nColor Palette: " + paletteText() + "\n\nDesign rules:\n- Centered iconic mascot, emblem, or close-up character bust with a clean silhouette that reads at 40x40 px.\n- Simple radial or gradient backdrop with strong foreground-to-background contrast.\n- No tiny text, no busy background objects, balanced padding inside a circular crop mask.";
+}
+function buildBanner() {
+  const n = niche(), plat = PLATFORMS[platformEl.value];
+  return "Design a cohesive channel banner / background photo for " + plat.label + ".\nSize & safe zone: " + plat.bannerSpec + "\nNiche: " + n.label + "\nChannel Name: " + channelName() + "\nArt Direction: " + lookLock() + "\nColor Palette: " + paletteText() + "\n\nLayout rules:\n- Atmospheric wide scene representing the \"" + n.label + "\" universe on the left and right wings.\n- Clean, calm focal area in the dead center for the channel name and a short tagline or upload schedule (add text yourself).\n- Consistent lighting, rich depth, no cluttered text blocks, no watermarks.";
+}
+
+/* ---------- UI sync ---------- */
+function syncSiteUI() {
+  const drama = isDrama();
+  imageSiteEl.disabled = drama;
+  imageAutoTag.classList.toggle("hidden", !drama);
+  if (drama) imageSiteEl.value = "flow";
+  cardFrame.classList.toggle("hidden", !drama);
+  cardItems.classList.toggle("hidden", !drama);
+  genreField.classList.toggle("hidden", !drama);
+  const n = niche();
+  $("image-note").textContent = (drama ? "AI Drama auto-selects Google Flow (Image mode, newest Nano Banana). " : "") + (n.codeNote ? n.codeNote : "Paste into the image AI you chose.");
+  $("image-howto").textContent = "How to use on " + IMAGE_SITES[imageSiteEl.value].label + ": " + IMAGE_SITES[imageSiteEl.value].how + (drama ? " Generate the Face anchor first, pick the best result, then add it as a reference on every later image and say what to keep (\"keep this exact face, hair, and outfit; change only the pose\")." : "");
+  $("frame-howto").textContent = "Google Flow (auto-selected): generate the first and last frame images in Image mode, save them, then choose Video, then Frames, add the first frame as the start and the last frame as the end, and paste the clip prompt. Add the saved character image as an ingredient (drag it in or type @ and its name) and say what each ingredient is for. Voice references work only with ingredient-based video on the Omni Flash model; use only a voice you own or created.";
+  $("master-note").textContent = n.method === "flow" ? "Google Flow clip prompts: 10 seconds = 10 credits." : "Script for the " + n.label + " pipeline (rendered in code).";
+}
+function setDefaultsForNiche() {
+  const n = niche();
+  locationEl.value = n.defaultLocation;
+  itemsEl.value = n.defaultItems || "";
+  furnitureEl.value = n.defaultFurniture || "";
+  frameAEl.value = n.frameA || "";
+  frameBEl.value = n.frameB || "";
+  charVariantEl.querySelector('option[value="duo"]').disabled = !isDrama();
+  if (charVariantEl.value === "duo" && !isDrama()) charVariantEl.value = "sheet";
+  refreshCharacter(false);
+}
+
+function update() {
+  out.master.value = buildScript();
+  out["image-char"].value = buildCharImage();
+  out["image-loc"].value = buildLocImage();
+  if (isDrama()) {
+    out["frame-first"].value = buildFrameFirst();
+    out["frame-last"].value = buildFrameLast();
+    out["frame-clip"].value = buildFrameClip();
+    out["items-ai"].value = buildItemsAI();
+    out.items.value = buildItems();
+    out.furniture.value = buildFurniture();
+  } else {
+    ["frame-first", "frame-last", "frame-clip", "items-ai", "items", "furniture"].forEach((k) => (out[k].value = ""));
+  }
+  out.channel.value = buildChannel();
+  out.thumbnail.value = buildThumb();
+  out.pfp.value = buildPfp();
+  out.banner.value = buildBanner();
+  $("image-howto").textContent = $("image-howto").textContent.replace(/^How to use on [^:]+:/, "How to use on " + IMAGE_SITES[imageSiteEl.value].label + ":");
+}
+
+
+/* ---------- AutoPrompt queue (consumed by autocut-autoprompt.user.js) ---------- */
+function getQueue() {
+  const drama = isDrama(), site = imageSiteEl.value;
+  const rows = [
+    ["master", "Script & clip prompts", "chat", ""],
+    ["items-ai", "Items & furniture planner", "chat", ""],
+    ["channel", "Channel name ideas", "chat", ""],
+    ["image-char", drama ? "Character image" : "Character / key image", "image", site],
+    ["image-loc", "Location image", "image", site],
+    ["frame-first", "First frame", "image", "flow"],
+    ["frame-last", "Last frame", "image", "flow"],
+    ["items", "Items / props sheet", "image", site],
+    ["furniture", "Furniture / interior", "image", site],
+    ["thumbnail", "Thumbnail", "image", site],
+    ["pfp", "Profile picture", "image", site],
+    ["banner", "Banner / background", "image", site],
+    ["frame-clip", "Frame-to-video clip (10 s)", "video", "flow"]
+  ];
+  return rows.filter(([k]) => out[k] && out[k].value.trim()).map(([k, label, kind, s], i) => ({ id: k, label: (i + 1) + ". " + label, kind, site: s, text: out[k].value }));
+}
+function setAutoStatus(t) { const el = $("autoprompt-status"); if (el) el.textContent = t; }
+let autoAck = false;
+window.addEventListener("message", (ev) => {
+  const d = ev.data;
+  if (ev.source !== window || !d || d.source !== "autocut-autoprompt") return;
+  if (d.type === "ack") { autoAck = true; setAutoStatus("AutoPrompt received " + d.count + " prompts. Open your AI site and use the Autocut AutoPrompt panel."); toast("Sent " + d.count + " prompts to AutoPrompt"); }
+});
+document.documentElement.dataset.autocutStudio = "1";
+
+/* ---------- init ---------- */
+Object.entries(NICHES).sort((a, b) => a[1].num - b[1].num).forEach(([k, n]) => nicheEl.add(new Option(n.num + ". " + n.label, k)));
+Object.entries(PLATFORMS).forEach(([k, p]) => platformEl.add(new Option(p.label, k)));
+Object.entries(GENRES).forEach(([k, g]) => genreEl.add(new Option(g.label, k)));
+Object.entries(IMAGE_SITES).forEach(([k, s]) => imageSiteEl.add(new Option(s.label, k)));
+Object.entries(IMAGE_VARIANTS).forEach(([k, v]) => charVariantEl.add(new Option(v.label, k)));
+
+nicheEl.addEventListener("change", () => { charDirty = false; setDefaultsForNiche(); syncSiteUI(); pickFive(); renderNames(); update(); });
+imageSiteEl.addEventListener("change", () => { syncSiteUI(); update(); });
+charDescEl.addEventListener("input", () => { charDirty = true; update(); });
+charGenderEl.addEventListener("change", () => { refreshCharacter(true); update(); });
+$("char-random-btn").addEventListener("click", () => { refreshCharacter(true); update(); toast("New character details!"); });
+[platformEl, genreEl, lengthEl, charVariantEl].forEach((el) => el.addEventListener("change", update));
+langEl.addEventListener("change", () => {
+  if (currentFive.length) { $("story-picker-note").textContent = "Active for: " + [...STORY_PICKER_NICHES].map((k) => NICHES[k].label).join(", ") + ". Stories follow the language you picked (English, Tagalog, Taglish). A custom topic above overrides the selected story." + (langKey() === "en" && langEl.value !== "English" ? " Korean / Other: stories stay in English; the script prompt still writes in your language." : ""); renderStories(); }
+  update();
+  if (langKey() !== "en") toast("Stories switched to " + langEl.value);
+});
+[topicEl, channelEl, charNameEl, locationEl, frameAEl, frameBEl, itemsEl, furnitureEl].forEach((el) => el.addEventListener("input", update));
+$("reroll-stories-btn").addEventListener("click", () => { pickFive(); update(); toast("Shuffled 5 new stories!"); });
+
+$("items-fill-btn").addEventListener("click", () => {
+  const txt = $("studio-items-reply").value;
+  const k = txt.match(/KEY ITEMS:\s*(.+)/i), f = txt.match(/FURNITURE:\s*(.+)/i);
+  if (!k && !f) { toast("Could not find the KEY ITEMS: / FURNITURE: lines in the reply."); return; }
+  if (k) itemsEl.value = k[1].trim();
+  if (f) furnitureEl.value = f[1].trim();
+  update(); toast("Items & furniture filled from the AI reply!");
+});
+
+$("send-autoprompt-btn").addEventListener("click", () => {
+  const items = getQueue(); autoAck = false;
+  window.postMessage({ source: "autocut-studio", type: "queue", version: 1, items }, "*");
+  setTimeout(async () => {
+    if (autoAck) return;
+    try { await navigator.clipboard.writeText(JSON.stringify({ autocut: 1, items })); } catch {}
+    setAutoStatus("AutoPrompt userscript not detected on this page. The queue JSON was copied: on your AI site click Import clipboard in the panel. (Install steps are in the AutoPrompt card.)");
+    $("autoprompt-card").open = true;
+    toast("Userscript not detected. Queue JSON copied instead.");
+  }, 900);
+});
+$("copy-queue-btn").addEventListener("click", () => copyText(JSON.stringify({ autocut: 1, items: getQueue() }), "Queue JSON copied. Use Import clipboard in the AutoPrompt panel."));
+$("ai-choose-name-btn").addEventListener("click", () => {
+  channelEl.value = ""; nameChipsEl.querySelectorAll(".name-chip").forEach((x) => x.classList.remove("active")); update();
+  copyText(out.channel.value, "Prompt copied. Paste it into any AI and it will choose your channel name.");
+});
+$("suggest-names-btn").addEventListener("click", () => { renderNames(); toast("Generated 5 fresh name ideas!"); });
+document.querySelectorAll(".btn-copy").forEach((b) => b.addEventListener("click", () => { const t = $(b.dataset.target); if (t && t.value) copyText(t.value, "Prompt copied!"); }));
+$("copy-all-btn").addEventListener("click", () => {
+  const parts = [["1. SCRIPT & CLIP PROMPTS", "master"], ["2a. TEXT TO IMAGE — CHARACTER / KEY IMAGE", "image-char"], ["2b. TEXT TO IMAGE — LOCATION", "image-loc"]];
+  if (isDrama()) parts.push(["3a. FRAME TO VIDEO — FIRST FRAME", "frame-first"], ["3b. FRAME TO VIDEO — LAST FRAME", "frame-last"], ["3c. FRAME TO VIDEO — CLIP", "frame-clip"], ["4a. ASK AI: ITEMS & FURNITURE PLANNER", "items-ai"], ["4b. ITEMS / PROPS", "items"], ["4c. FURNITURE / INTERIOR", "furniture"]);
+  parts.push(["5. CHANNEL NAME PROMPT", "channel"], ["6. THUMBNAIL", "thumbnail"], ["7. PROFILE PICTURE", "pfp"], ["8. BANNER / BACKGROUND", "banner"]);
+  copyText(parts.map(([t, k]) => "=== " + t + " ===\n" + out[k].value).join("\n\n"), "All prompts copied!");
+});
+
+nicheEl.value = "ai_drama"; platformEl.value = "facebook"; genreEl.value = "revenge";
+setDefaultsForNiche(); syncSiteUI(); pickFive(); renderNames(); update();
+
+</script>
+</body>
+</html>

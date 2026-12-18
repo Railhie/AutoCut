@@ -1,0 +1,2351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0e0e11">
+<meta name="autocut-app" content="1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Autocut</title>
+<meta name="description" content="Drop in your AI video clips, paste the dialogue, and Autocut arranges the cut with captions, then renders 1080p or 720p.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+html{color-scheme:light}body{margin:0}[hidden]{display:none!important}
+:root{
+  --bg:#f5f4ef; --panel:#ffffff; --panel2:#efede6; --line:#e1ded3;
+  --fg:#16150f; --mute:#6b685c;
+  --accent:#d9460f; --accent2:#d9460f; --accent-ink:#ffffff;
+  --cc:#3a55a0; --cc-soft:#e3e9fb; --aud:#946212; --aud-soft:#f7ecd3;
+  --head:#0a8fd6; --stage:#07080c; --danger:#c8402f; --ok:#1d7a4a;
+  --glow:0 0 0 1px rgba(91,108,242,.0);
+  --shadow:0 1px 2px rgba(20,24,36,.05),0 8px 24px -12px rgba(20,24,36,.12);
+  --f-display:"Space Grotesk",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0e11; --panel:#17171c; --panel2:#1f1f26; --line:#2b2b34;
+    --fg:#f1f0ec; --mute:#9a98a6;
+    --accent:#ff7a3d; --accent2:#ff7a3d; --accent-ink:#1a0a02;
+    --cc:#a9bcf5; --cc-soft:#1c2744; --aud:#e6b96d; --aud-soft:#3a2d14;
+    --head:#4cc9ff; --stage:#05060a; --danger:#ff8d7b; --ok:#6fd49b;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -14px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e0e11; --panel:#17171c; --panel2:#1f1f26; --line:#2b2b34;
+  --fg:#f1f0ec; --mute:#9a98a6;
+  --accent:#ff7a3d; --accent2:#ff7a3d; --accent-ink:#1a0a02;
+  --cc:#a9bcf5; --cc-soft:#1c2744; --aud:#e6b96d; --aud-soft:#3a2d14;
+  --head:#4cc9ff; --stage:#05060a; --danger:#ff8d7b; --ok:#6fd49b;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--f-body);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 380px at 12% -80px,color-mix(in srgb,var(--accent2) 16%,transparent),transparent),radial-gradient(700px 320px at 95% -60px,color-mix(in srgb,var(--accent) 14%,transparent),transparent);
+  background-repeat:no-repeat;
+  padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.app{max-width:1480px;margin:0 auto;display:grid;gap:16px}
+h1,h2{font-family:var(--f-display);margin:0;font-weight:600}
+h1{font-size:21px;letter-spacing:-.02em}
+h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:6px;height:6px;border-radius:2px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* header + steps */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:14px 0 10px;background:linear-gradient(var(--bg) 70%,transparent);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));position:relative;flex:none;box-shadow:0 6px 18px -6px var(--accent2)}
+.mark::after{content:"";position:absolute;left:9px;top:8px;width:14px;height:16px;border-left:2.5px solid var(--accent-ink);border-right:2.5px solid var(--accent-ink);transform:skewX(-14deg)}
+.sub{font-size:12px;color:var(--mute);margin-left:-4px}
+.tag{font:500 11px var(--f-mono);padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);background:var(--panel)}
+.tabs{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.tabs a{flex:1;text-align:center;padding:11px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-radius:10px;transition:background .15s,color .15s}
+.tabs a:hover{color:var(--fg)}
+.tabs a[aria-current]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 6px 16px -8px var(--accent2)}
+.go{display:block;text-align:center;text-decoration:none;font-weight:600;padding:14px 16px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);box-shadow:0 10px 24px -12px var(--accent2);transition:transform .15s}
+.go:hover{transform:translateY(-1px)}
+.app[data-view="create"] .v-edit,.app[data-view="edit"] .v-create{display:none!important}
+.app[data-view="edit"] .work{order:1}
+.app[data-view="edit"] section[aria-label="Timeline"]{order:2}
+.app[data-view="edit"] section[aria-label="Thumbnail and channel art"]{order:3}
+.app[data-view="edit"] a.go.v-edit{order:4}
+
+/* buttons + panels */
+.btn{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:9px;line-height:1.2;font-weight:500;transition:border-color .15s,background .15s,transform .1s}
+.btn:hover:not(:disabled){border-color:var(--accent2);background:var(--panel2)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border-color:transparent;font-weight:600;box-shadow:0 8px 20px -10px var(--accent2)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07);background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn.big{width:100%;padding:14px 18px;font-size:15px;border-radius:12px}
+.btn.danger{color:var(--danger)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;box-shadow:var(--shadow)}
+.work{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+@media (max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+
+/* clips */
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;color:var(--mute);background:var(--panel2);transition:all .15s}
+.drop.drag{border-color:var(--accent);color:var(--fg);background:color-mix(in srgb,var(--accent) 10%,var(--panel2))}
+.drop p{margin:0 0 6px;color:var(--fg);font-weight:500}
+#clipList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.clip{display:grid;grid-template-columns:5px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 8px 8px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel2);overflow:hidden;transition:border-color .15s}
+.clip:hover{border-color:color-mix(in srgb,var(--accent2) 50%,var(--line))}
+.chip{align-self:stretch;background:hsl(var(--h) 65% 55%)}
+.cname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.cname em{font:500 10px var(--f-mono);color:var(--mute);font-style:normal;border:1px solid var(--line);padding:1px 6px;border-radius:99px;margin-left:6px}
+.cnote{width:100%;border:0;border-bottom:1px solid transparent;background:transparent;font-size:12px;color:var(--mute);padding:2px 0}
+.cnote:focus{border-bottom-color:var(--accent);color:var(--fg);outline:none}
+.dur{font:12px var(--f-mono);color:var(--mute)}
+.x{border:0;background:transparent;color:var(--mute);font-size:18px;line-height:1;padding:2px 9px;border-radius:6px}
+.x:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+
+/* forms */
+textarea{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:12px;font:13px/1.6 var(--f-mono)}
+input[type=text],input[type=number],select{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:8px 10px;min-width:0;width:100%;transition:border-color .15s}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 22%,transparent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.meta{font-size:12px;color:var(--mute);margin:8px 0 12px}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:500;color:var(--mute);min-width:0}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.fields .wide{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+.chk input{accent-color:var(--accent)}
+.hint{color:var(--mute);font-size:13px;margin:0}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.status{margin:12px 0 0;font-size:13px;min-height:1.4em;color:var(--mute)}
+.status.err{color:var(--danger)}
+.status.busy{color:var(--fg)}
+.status.busy::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.status.busy::before{animation:none}.go,.btn{transition:none}}
+
+/* preview */
+.stage{background:var(--stage);border-radius:14px;overflow:hidden;aspect-ratio:16/9;max-width:100%;box-shadow:0 18px 40px -20px rgba(0,0,0,.6);border:1px solid var(--line)}
+.stage canvas{width:100%;height:100%;display:block}
+.transport{display:flex;align-items:center;gap:14px;margin-top:14px}
+.transport input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.tc{font:500 13px var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tc span{color:var(--mute)}
+
+/* timeline */
+.tl{display:grid;grid-template-columns:42px minmax(0,1fr);gap:0}
+.tl-lab div{display:flex;align-items:center;font:600 11px var(--f-mono);color:var(--mute)}
+.tl-lab .r{height:26px}.tl-lab .v{height:46px}.tl-lab .c{height:38px}.tl-lab .a{height:34px}
+.tl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.tl-inner{position:relative;cursor:pointer;touch-action:pan-y}
+.tl-inner>div.rw{position:relative}
+.rw.r{height:26px;border-bottom:1px solid var(--line)}
+.rw.v{height:46px}.rw.c{height:38px}.rw.a{height:34px}
+.tick{position:absolute;top:0;height:100%;border-left:1px solid var(--line);padding:5px 0 0 4px;font:10px var(--f-mono);color:var(--mute);pointer-events:none}
+.blk{position:absolute;top:4px;bottom:4px;border-radius:7px;padding:0 9px;font-size:12px;font-weight:500;display:flex;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:1px solid transparent}
+.blk.v{background:linear-gradient(180deg,hsl(var(--h) 50% 44%),hsl(var(--h) 52% 34%));color:#fff}
+.blk.c{background:var(--cc-soft);color:var(--cc);border-color:color-mix(in srgb,var(--cc) 55%,transparent)}
+.blk.a{background:var(--aud-soft);color:var(--aud);border-color:color-mix(in srgb,var(--aud) 55%,transparent)}
+.blk.sel{outline:2px solid var(--fg);outline-offset:1px;z-index:2}
+.rw .hint{position:absolute;left:10px;top:50%;transform:translateY(-50%)}
+#head{position:absolute;top:0;bottom:0;width:2px;background:var(--head);pointer-events:none;z-index:5;left:0;box-shadow:0 0 10px var(--head)}
+#head::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:var(--head);border-bottom:0}
+.zoom{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.zoom input[type=range]{width:110px;accent-color:var(--accent)}
+
+/* art + prompts */
+.art{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:14px 0;align-items:end}
+.art figure{margin:0;display:grid;gap:8px}
+.art canvas{width:100%;height:auto;border-radius:12px;background:var(--stage);border:1px solid var(--line)}
+.app:not([data-view="frames"]) .v-frames,.app[data-view="frames"] .v-create,.app[data-view="frames"] .v-edit{display:none!important}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:14px}
+.fcard{display:grid;gap:10px;align-content:start;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.fcard.cur{border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 20%,transparent)}
+.fcard.ok{border-color:var(--ok)}
+.fimg{margin:0 auto;border-radius:10px;background:var(--stage);display:grid;place-items:center;overflow:hidden;color:rgba(255,255,255,.6);font-size:12px;max-width:100%}
+.fimg img{width:100%;height:100%;object-fit:cover}
+.fimg span{padding:8px;text-align:center}
+.gen{animation:pulse 1s ease-in-out infinite}
+.progress{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:8px 0 0}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.steps{margin:10px 0 0;padding-left:18px;color:var(--mute);font-size:13px;display:grid;gap:3px}
+
+/* ---------- login ---------- */
+body.locked .app{display:none}
+.gate{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;background:var(--bg);
+  background-image:radial-gradient(900px 380px at 12% -80px,color-mix(in srgb,var(--accent2) 22%,transparent),transparent),radial-gradient(700px 320px at 95% -60px,color-mix(in srgb,var(--accent) 18%,transparent),transparent)}
+body.locked .gate{display:flex}
+.gatecard{width:100%;max-width:400px;display:grid;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}
+.gtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--panel2);border-radius:11px}
+.gtabs button{border:0;background:transparent;padding:8px;border-radius:8px;font-weight:600;color:var(--mute)}
+.gtabs button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink)}
+input[type=email],input[type=password]{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:8px 10px;min-width:0;width:100%;transition:border-color .15s}
+.userbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--fg);padding:20px;width:min(760px,94vw);max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.utable{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+.utable th,.utable td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.utable th{font:600 11px var(--f-mono);color:var(--mute);text-transform:uppercase}
+.utable td .row{gap:6px}
+.utable select{width:auto;padding:4px 6px}
+.helperbox{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.helperbox .btn{text-decoration:none;display:inline-block;color:var(--fg)}
+.helperbox .btn.primary{color:var(--accent-ink)}
+
+/* ---- v3 look: flat, one accent, editor feel ---- */
+body{background-image:none}
+.top{background:var(--bg);backdrop-filter:none;border-bottom:0}
+.mark{border-radius:8px;box-shadow:none}
+h1{letter-spacing:-.03em}
+h2::before{border-radius:50%}
+.tabs{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:0;gap:26px}
+.tabs a{flex:none;text-align:left;padding:12px 2px;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{background:none;color:var(--fg);box-shadow:none;border-bottom-color:var(--accent)}
+.panel{border-radius:12px;box-shadow:none}
+.btn{border-radius:8px}
+.btn.primary,.go{box-shadow:none;border-radius:8px}
+.btn.primary:hover:not(:disabled){filter:none;background:color-mix(in srgb,var(--accent) 88%,#000)}
+.gatecard{box-shadow:none;border-radius:14px}
+.stage{box-shadow:none;border-radius:10px}
+.tag{border-radius:6px}
+.userbar{margin-left:auto}
+@media (max-width:640px){.tabs{gap:16px;overflow-x:auto}.tabs a{white-space:nowrap}}
+.projbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+.projbar input{max-width:260px;font-weight:600}
+.projbar .tag.ok{color:var(--ok)}.projbar .tag.err{color:var(--danger)}
+#pjList{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+#pjList li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+#pjList li.cur{border-color:var(--accent)}
+
+/* logo */
+.mark,.top .mark{background:url("logo.svg") center/contain no-repeat !important;box-shadow:none !important;border-radius:0 !important}
+.mark::after{display:none !important}
+</style>
+</head>
+<body class="locked">
+<div id="authGate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <form class="gatecard" id="gateForm" novalidate>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1 id="gateTitle">Autocut</h1><span class="sub">Sign in to continue</span></div>
+    <div class="gtabs"><button type="button" data-g="login" aria-pressed="true">Sign in</button><button type="button" data-g="register" id="gRegTab" aria-pressed="false">Create account</button></div>
+    <label class="f" id="gNameW" hidden>Name <input id="gName" type="text" autocomplete="name" maxlength="60"></label>
+    <label class="f">Email <input id="gEmail" type="email" autocomplete="username" maxlength="120" required></label>
+    <label class="f">Password <input id="gPass" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <p class="status" id="gMsg" role="alert"></p>
+    <button class="btn primary big" id="gGo" type="submit">Sign in</button>
+    <p class="meta" id="gNote"></p>
+    <p class="meta"><a href="./" style="color:var(--accent)">Back to the home page</a></p>
+  </form>
+</div>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><h1>Autocut</h1><span class="sub">AI clip editor</span><span class="tag" id="exTag">Example project</span></div>
+    <div class="userbar" id="userBar" hidden><span id="ubName"></span><span class="tag" id="ubRole"></span><button class="btn sm" id="ubAdmin" type="button" hidden>Admin</button><button class="btn sm" id="ubPass" type="button">Password</button><button class="btn sm" id="ubOut" type="button">Log out</button></div>
+    <button class="btn sm v-edit" id="clearBtn" type="button">Start empty</button>
+  </header>
+  <div class="projbar" id="projBar" hidden><input id="pjName" type="text" maxlength="80" value="Untitled project" aria-label="Project name"><span class="tag" id="pjState" role="status">Not saved yet</span><button class="btn sm" id="pjOpen" type="button">My projects</button><button class="btn sm" id="pjNew" type="button">New project</button></div>
+  <nav class="tabs" aria-label="Autocut pages"><a href="#create" data-tab="create">1. Create from niche</a><a href="#frames" data-tab="frames">2. Frame to video</a><a href="#edit" data-tab="edit">3. Edit clips</a></nav>
+
+  <details class="panel" id="aiPanel" aria-label="AI settings">
+    <summary style="cursor:pointer"><h2 style="display:inline-flex">AI settings: any AI</h2> <span class="tag" id="aiTag" style="margin-left:8px"></span></summary>
+    <p class="meta" style="margin-top:12px"><b>A. AI that writes for Autocut</b> (dialogue, prompts, thumbnail ideas). Pick any provider and paste its API key.</p>
+    <div class="fields">
+      <label class="f">AI provider <select id="aiProv">
+        <option value="auto">Automatic (key set on the server)</option><option value="anthropic">Claude (Anthropic)</option><option value="openai">ChatGPT (OpenAI)</option><option value="gemini">Gemini (Google)</option><option value="xai">Grok (xAI)</option><option value="deepseek">DeepSeek</option><option value="groq">Groq</option><option value="openrouter">OpenRouter (hundreds of models)</option><option value="mistral">Mistral</option><option value="custom">Other / local (OpenAI-compatible address)</option></select></label>
+      <label class="f">API key <input id="aiKey" type="password" autocomplete="off" placeholder="Paste your key"></label>
+      <label class="f">Model (optional) <input id="aiModel" type="text" placeholder="Leave blank for the default"></label>
+      <label class="f" id="aiBaseW" hidden>Address <input id="aiBase" type="text" placeholder="http://localhost:11434/v1"></label>
+    </div>
+    <div class="row"><label class="chk"><input type="checkbox" id="aiRemember"> Remember the key on this computer</label><button class="btn sm" id="aiTest" type="button">Test the AI</button></div>
+    <p class="status" id="aiNote" role="status"></p>
+    <p class="meta" style="margin-top:16px"><b>C. AI video maker.</b> Autocut can make the clips itself with a video AI. It uses your own account, so it costs your credits. The key stays in this browser.</p>
+    <div class="fields">
+      <label class="f">Video AI <select id="vProv"><option value="">Off</option><option value="openai">OpenAI Sora</option><option value="gemini">Google Veo</option></select></label>
+      <label class="f">API key <input id="vKey" type="password" autocomplete="off" placeholder="Paste your key"></label>
+      <label class="f">Model (optional) <input id="vModel" type="text" placeholder="Leave blank for the default"></label>
+      <label class="f">Clip length <select id="vSec"><option value="4">4 seconds</option><option value="8" selected>8 seconds</option><option value="12">12 seconds</option></select></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="vRemember"> Remember this key on this computer</label>
+    <p class="meta">Google Veo makes its own clip length (about 8 seconds), so the length box only applies to Sora.</p>
+    <p class="meta" style="margin-top:16px"><b>B. AI website for your master prompt.</b> You must be logged in to the site. Autocut opens it, waits until you are logged in, then types and sends the prompt for you.</p>
+    <div class="fields">
+      <label class="f">AI website <select id="aiSite"></select></label>
+      <label class="chk" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="aiLogged"> I am logged in to this website</label>
+    </div>
+    <p class="status" id="aiSiteNote" role="status"></p>
+    <div class="helperbox">
+      <div class="row sp"><b>Autocut AI helper (Tampermonkey)</b><span class="tag" id="helperTag">Not detected</span></div>
+      <ol class="meta" style="margin:8px 0 10px 18px;padding:0">
+        <li>Install Tampermonkey, a free browser extension.</li>
+        <li>Install the Autocut helper. Tampermonkey opens an Install button.</li>
+        <li>Reload this page. The tag above turns to Detected.</li>
+      </ol>
+      <div class="row">
+        <a class="btn sm" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Tampermonkey for Chrome</a>
+        <a class="btn sm" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge</a>
+        <a class="btn sm" href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener">Firefox</a>
+        <a class="btn sm" href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Safari and others</a>
+        <a class="btn sm primary" href="autocut-flow-helper.user.js">Install Autocut helper</a>
+      </div>
+    </div>
+  </details>
+
+  <section class="panel v-create" aria-label="Video idea by niche">
+    <div class="phead"><h2>Start a video from your niche</h2></div>
+    <div class="fields">
+      <label class="f">Clip platform <select id="nPlat"></select></label>
+      <label class="f">Niche <select id="nNiche"><option>AI Drama</option><option>Roblox Town Story</option><option>What-If Animated Story</option><option>3D Stickman Story</option><option>Horror Folklore</option><option value="custom">Other (type below)</option></select></label>
+      <label class="f">Your own niche <input id="nOwn" type="text" placeholder="Only if you chose Other"></label>
+      <label class="f">Genre (AI Drama) <select id="nGenre"><option>Revenge</option><option>Horror</option><option>Romance</option><option>Mafia / Crime</option><option>Family Drama</option><option>Rags to Riches</option><option>Fantasy</option><option>Sci-Fi</option><option>Comedy</option><option>Mystery / Thriller</option><option>School / Teen</option><option>Supernatural</option><option>Historical</option><option>Magic</option></select></label>
+      <label class="f">Language <select id="nLang"><option>English</option><option>Tagalog</option><option>Taglish</option><option>Korean</option><option>Chinese</option></select></label>
+      <label class="f">Number of clips <input id="nClips" type="number" min="1" max="9" value="6"></label>
+    </div>
+    <label class="f" style="margin-bottom:10px">Story idea (optional) <input id="nIdea" type="text" placeholder="Leave blank to be surprised"></label>
+    <div class="fields"><label class="f">Credits you have (free or subscription) <input id="nCred" type="number" min="0" placeholder="Check your account"></label><label class="f">Credits per clip <input id="nCost" type="number" min="1" placeholder="Check the site"></label></div>
+    <p class="meta" id="credNote" role="status"></p>
+    <p class="meta"><span id="platNote"></span> <a id="platLink" target="_blank" rel="noopener" style="color:var(--accent)"></a></p>
+    <div class="fields"><label class="f">Characters (optional) <input id="cChars" type="text" placeholder="Maya, Kai"></label><label class="f">Scenes (optional) <input id="cScene" type="text" placeholder="Rooftop at dawn"></label><label class="f">Items (optional) <input id="cItems" type="text" placeholder="Red envelope"></label></div>
+    <div class="row"><button class="btn primary" id="nAuto" type="button">Improve with AI (any AI, needs key)</button><button class="btn" id="nCopy" type="button">Copy video prompt</button><button class="btn primary" id="nSend" type="button">Send video prompt to AI website</button></div>
+    <p class="status" id="nStatus" role="status">Paste it into ChatGPT or another AI. Make the clips in Google Flow or another video AI, name them 01, 02, 03, then drop them here and paste the dialogue.</p>
+  </section>
+
+  <section class="panel v-create" id="rbBox" aria-label="Roblox Town Story planner" hidden>
+    <div class="phead"><h2>Roblox Town Story planner</h2><button class="btn sm" id="rbAI" type="button">Suggest new stories</button></div>
+    <p class="meta">1. Pick a story. 2. Pick a hook for the first second. 3. Choose how many episodes you want. Minutes come from your credits.</p>
+    <div class="frames" id="rbStories"></div>
+    <label class="f" style="margin-top:12px">Hook for the first second of the video (pick one below or write your own)<input id="rbHook" type="text" placeholder="Pick a story to see hooks"></label>
+    <div class="row" id="rbHooks" style="margin-top:8px"></div>
+    <div class="fields" style="margin-top:12px"><label class="f">Episodes you want <input id="nEps" type="number" min="1" max="30" value="1"></label><label class="f">Episode to make now <input id="nEpNo" type="number" min="1" max="30" value="1"></label></div>
+    <p class="meta" id="rbPlan" role="status"></p>
+    <div class="row"><button class="btn sm primary" id="rbUse" type="button">Use this plan (set clips per episode)</button></div>
+    <p class="status" id="rbStatus" role="status"></p>
+  </section>
+  <section class="panel v-create" id="nOut" aria-label="Clip prompts" hidden></section>
+
+  <a class="go v-create" href="#frames" data-tab="frames">Next: frame to video</a>
+  <section class="panel v-frames" aria-label="Reference pictures">
+    <div class="phead"><h2>Step 1: Reference pictures (text to image)</h2><span class="tag" id="refCount">0 / 0 pictures</span></div>
+    <label class="f">Master prompt (added in front of every picture prompt, so all pictures share one look)
+      <textarea id="frMaster" style="min-height:80px"></textarea></label>
+    <label class="f" style="margin-top:12px">Main character look (empty = Flow invents a random character each time. A look written here is kept exactly in every picture.)
+      <input id="frLook" type="text" placeholder="Random: Flow invents the main character"></label>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="refRandom" type="button">Random look (Autocut picks)</button><button class="btn sm" id="refFlowPick" type="button">Let Flow invent it</button></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="refAutoMaster"> Switch the master prompt by itself when I change the niche (off = your master prompt is never changed)</label>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="refAuto" type="button">Auto pick start frame for clip 01</button><button class="btn" id="refRoblox" type="button">Use blocky 3D master prompt</button></div>
+    <p class="meta">Pictures are sent to the AI website chosen in AI settings at the top (any AI). You must be logged in there first; the Autocut AI helper then sends the master prompt for you.</p>
+    <p class="status" id="refStatus" role="status" aria-live="polite">Press Text to image in Flow on a card. The master prompt and picture prompt are copied and Flow opens. Upload the picture you generate, and Autocut auto picks the best one as the start frame for clip 01.</p>
+    <input id="refImgIn" type="file" accept="image/*" hidden>
+    <div class="frames" id="refList"></div>
+  </section>
+  <section class="panel v-frames" aria-label="Frame to video">
+    <div class="phead"><h2>Step 2: Frame to video</h2><span class="tag" id="frCount">0 / 0 clips</span></div>
+    <div class="progress"><i id="frBar"></i></div>
+    <ol class="steps">
+      <li>Clip 01 starts from the reference picture you made in Step 1. Every later clip can start from the last frame of the clip before, or from any other picture.</li>
+      <li>Press <b>Next: send to Google Flow</b>. Autocut copies the prompt, saves the frame and opens Flow.</li>
+      <li>In Flow choose <b>Frames to Video</b>, add the frame, paste the prompt, Generate, download.</li>
+      <li>Drop the clip below. Its last frame becomes the next start frame. When every clip is in, Autocut cuts and renders the video by itself.</li>
+    </ol>
+    <div class="drop" id="frDrop" style="margin-top:14px"><p>Drop the clips Flow made here</p><span class="meta" style="margin:0">They fill the waiting slots in file-name order.</span></div>
+    <input id="frImgIn" type="file" accept="image/*" hidden><input id="frVidIn" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" hidden>
+    <p class="status" id="frStatus" role="status" aria-live="polite"></p>
+    <div class="frames" id="frList"></div>
+  </section>
+  <a class="go v-frames" href="#edit" data-tab="edit">Skip to the editor</a>
+
+
+  <main class="work v-edit">
+    <div class="col">
+      <section class="panel" id="binPanel" aria-label="Clips">
+        <div class="phead"><h2>Clips</h2><button class="btn sm" id="pickBtn" type="button">Choose files</button></div>
+        <div class="drop" id="drop">
+          <p>Drop video or audio files here, or paste them with Ctrl/Cmd+V.</p>
+          <span class="meta" style="margin:0">MP4, MOV, WebM. One audio file becomes the music bed.</span>
+        </div>
+        <input id="fileIn" type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.m4v,.mp3,.wav,.m4a" multiple hidden>
+        <ul id="clipList"></ul>
+        <p class="note">Clips are joined whole, with no cuts, in file-name order the moment you drop them, so number them in story order: 01, 02, 03... Dialogue is shown as captions only. Edit any block by hand if you want to trim.</p>
+      </section>
+
+      <section class="panel" aria-label="Dialogue">
+        <div class="phead"><h2>Dialogue</h2></div>
+        <textarea id="script" spellcheck="false" aria-label="Dialogue script" placeholder="SPEAKER: line of dialogue&#10;One line per row."></textarea>
+        <div class="meta" id="scriptMeta"></div>
+        <div class="fields" style="margin-bottom:8px">
+          <label class="f wide">Arrange clips by
+            <select id="arr"><option value="whole" selected>Keep every clip whole, no cuts (01, 02, 03...)</option><option value="name">File name order, trimmed to the dialogue</option><option value="speaker">Match speaker to clip (trims clips)</option></select>
+          </label>
+          <label class="f">Pacing
+            <select id="pace"><option value="tight">Tight</option><option value="natural" selected>Natural</option><option value="slow">Slow</option></select>
+          </label>
+          <label class="chk" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="capOn" checked> Captions on</label>
+        </div>
+        <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="autoDlg" checked> Write the dialogue by itself when the box is empty (text only, no voice)</label>
+        <button class="btn primary big" id="editBtn" type="button">Auto generate video cut</button>
+        <label class="chk" style="margin:10px 0"><input type="checkbox" id="autoRender" checked> Auto save the video when the cut is ready</label>
+        <div class="row">
+          <button class="btn" id="dlgBtn" type="button">Auto write dialogue (text only)</button>
+          <button class="btn" id="arrBtn" type="button">Re-arrange clips</button>
+          <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-label="Preview">
+        <div class="stage"><canvas id="stage" width="1280" height="720"></canvas></div>
+        <div class="transport">
+          <button class="btn" id="playBtn" type="button" style="min-width:76px">Play</button>
+          <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Playhead position">
+          <div class="tc" id="tc">00:00:00 <span>/ 00:00:00</span></div>
+        </div>
+      </section>
+
+      <section class="panel" id="insp" aria-label="Selected cut">
+        <div class="phead"><h2>Selected cut</h2></div>
+        <p class="hint" id="inspEmpty">Click a block on the timeline to change its clip, trim points, caption or transition.</p>
+        <div id="inspBody" hidden>
+          <div class="fields">
+            <label class="f">Clip <select id="iClip"></select></label>
+            <label class="f">In (s) <input id="iIn" type="number" step="0.1" min="0"></label>
+            <label class="f">Out (s) <input id="iOut" type="number" step="0.1" min="0"></label>
+            <label class="f">Transition <select id="iTr"><option value="cut">Cut</option><option value="fade">Fade from black</option></select></label>
+            <label class="f">Speaker <input id="iSpk" type="text"></label>
+            <label class="f wide">Caption <input id="iText" type="text"></label>
+          </div>
+          <div class="row">
+            <button class="btn sm" id="bEarlier" type="button">Move earlier</button>
+            <button class="btn sm" id="bLater" type="button">Move later</button>
+            <button class="btn sm" id="bSplit" type="button">Split at playhead</button>
+            <button class="btn sm danger" id="bRemove" type="button">Remove</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <section class="panel v-edit" aria-label="Thumbnail and channel art">
+    <div class="phead"><h2>Thumbnail and channel art</h2><label class="chk"><input type="checkbox" id="autoArt" checked> Create automatically with each cut</label></div>
+    <div class="fields">
+      <label class="f">Channel name <input id="chName" type="text" placeholder="Your channel"></label>
+      <label class="f wide">Master prompt <textarea id="master" style="min-height:90px"></textarea></label>
+    </div>
+    <div class="row"><button class="btn primary" id="artBtn" type="button">Create thumbnail, profile picture and banner</button><button class="btn" id="artSend" type="button">Send master prompt to AI website (log in first)</button></div>
+    <p class="status" id="artStatus" role="status"></p>
+    <div class="art">
+      <figure><canvas id="aThumb" width="1280" height="720"></canvas><button class="btn sm" data-art="aThumb" type="button">Download thumbnail</button></figure>
+      <figure><canvas id="aPfp" width="800" height="800"></canvas><button class="btn sm" data-art="aPfp" type="button">Download profile picture</button></figure>
+      <figure><canvas id="aBan" width="2560" height="1440"></canvas><button class="btn sm" data-art="aBan" type="button">Download banner</button></figure>
+    </div>
+    <label class="f">Prompts for an AI image generator <textarea id="artPrompts" readonly style="min-height:130px"></textarea></label>
+  </section>
+
+  <section class="panel v-create" aria-label="Copy and paste prompts">
+    <div class="phead"><h2>Prompts for ChatGPT or any image AI</h2></div>
+    <p class="meta">No key needed. Type your title, copy a prompt, then paste it into your AI.</p>
+    <div class="fields">
+      <label class="f wide">Video title <input id="pTitle" type="text" placeholder="Type your video title"></label>
+      <label class="f">Channel name <input id="pName" type="text" placeholder="Your channel"></label>
+      <label class="f">Channel topic <input id="pTopic" type="text" placeholder="Example: drama stories"></label>
+    </div>
+    <div class="art" style="align-items:start">
+      <div class="col"><label class="f">Thumbnail <textarea id="pThumb" readonly></textarea></label><button class="btn sm primary" data-copy="pThumb" type="button">Copy thumbnail prompt</button></div>
+      <div class="col"><label class="f">Profile picture <textarea id="pPfp" readonly></textarea></label><button class="btn sm primary" data-copy="pPfp" type="button">Copy profile prompt</button></div>
+      <div class="col"><label class="f">Banner <textarea id="pBan" readonly></textarea></label><button class="btn sm primary" data-copy="pBan" type="button">Copy banner prompt</button></div>
+    </div>
+    <p class="status" id="copyStatus" role="status"></p>
+  </section>
+
+  <a class="go v-edit" href="#create" data-tab="create">Back to create from niche</a>
+  <section class="panel v-edit" aria-label="Timeline">
+    <div class="phead">
+      <h2>Timeline</h2>
+      <div class="row">
+        <label class="zoom">Zoom <input type="range" id="zoom" min="20" max="140" value="60" aria-label="Timeline zoom"></label>
+        <button class="btn sm" id="expCap" type="button">Captions (.srt)</button>
+        <button class="btn sm" id="expEdl" type="button">Edit list (.json)</button>
+        <label class="zoom">Shape <select id="shape" style="width:auto"><option value="tall" selected>9:16 Reels</option><option value="wide">16:9 wide</option></select></label>
+        <label class="zoom">Quality <select id="res" style="width:auto" aria-label="Render quality"><option value="1080" selected>1080p Full HD</option><option value="720">720p HD</option></select></label>
+        <button class="btn sm primary" id="expVid" type="button">Render video (.webm)</button>
+      </div>
+    </div>
+    <div class="tl">
+      <div class="tl-lab"><div class="r"></div><div class="v">V1</div><div class="c">CC</div><div class="a">A1</div></div>
+      <div class="tl-scroll" id="tlScroll">
+        <div class="tl-inner" id="tlInner">
+          <div class="rw r" id="rowR"></div>
+          <div class="rw v" id="rowV"></div>
+          <div class="rw c" id="rowC"></div>
+          <div class="rw a" id="rowA"></div>
+          <div id="head"></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="dirBtn" type="button">Choose where to create the videos folder</button><span class="meta" style="margin:0" id="dirNote" role="status">Without a folder, videos go to Downloads.</span></div>
+    <p class="note" id="expNote">Choose 1080p or 720p, then render. Rendering plays the cut in real time and records it, so a 20 second edit takes about 20 seconds. Keep this tab in front while it runs. The picture cannot be sharper than your source clips, so a 720p clip is scaled up in a 1080p render.</p>
+  </section>
+</div>
+
+<dialog id="pjDlg">
+  <div class="row sp"><h2>My projects</h2><button class="btn sm" type="button" id="pjClose">Close</button></div>
+  <p class="meta">Projects save by themselves. They keep your niche, prompts, dialogue and timeline edits. Video files stay on your computer, so drop the same clips in again after opening a project.</p>
+  <p class="status" id="pjMsg" role="alert"></p>
+  <ul id="pjList"></ul>
+</dialog>
+<dialog id="pwDlg"><form method="dialog" id="pwForm" class="fields" style="grid-template-columns:1fr">
+  <h2>Change password</h2>
+  <label class="f">Current password <input id="pwCur" type="password" autocomplete="current-password"></label>
+  <label class="f">New password (8+ characters) <input id="pwNew" type="password" autocomplete="new-password"></label>
+  <p class="status" id="pwMsg" role="alert"></p>
+  <div class="row"><button class="btn primary" id="pwGo" type="submit" value="go">Save password</button><button class="btn" type="button" id="pwClose">Close</button></div>
+</form></dialog>
+<dialog id="adminDlg">
+  <div class="row sp"><h2>Admin: users</h2><button class="btn sm" type="button" id="adClose">Close</button></div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="adOpen"> Let people create their own account</label>
+  <p class="status" id="adMsg" role="alert"></p>
+  <table class="utable"><thead><tr><th>User</th><th>Role</th><th>Last sign in</th><th>Actions</th></tr></thead><tbody id="adRows"></tbody></table>
+  <h2>Add a user</h2>
+  <form id="adForm" class="fields">
+    <label class="f">Name <input id="anName" type="text" maxlength="60"></label>
+    <label class="f">Email <input id="anEmail" type="email" maxlength="120" required></label>
+    <label class="f">Password (8+) <input id="anPass" type="password" autocomplete="new-password" required></label>
+    <label class="f">Role <select id="anRole"><option value="user">User</option><option value="admin">Admin</option></select></label>
+  </form>
+  <div class="row" style="margin-top:12px"><button class="btn primary" id="anGo" type="button">Add user</button></div>
+</dialog>
+<script>
+/* Login: accounts live on the server (the "auth" API function). This script only shows the screens. */
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const KEY = "ac-token";
+let mem = "", me = null, mode = "login", cfg = { openSignup: true, firstAccountIsAdmin: false };
+const tok = {
+  get: () => { try { return localStorage.getItem(KEY) || mem; } catch { return mem; } },
+  set: v => { mem = v; try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} }
+};
+async function api(action, data, signedIn) {
+  const headers = { "content-type": "application/json" };
+  if (signedIn !== false && tok.get()) headers.authorization = "Bearer " + tok.get();
+  let r;
+  try { r = await fetch("/api/auth", { method: "POST", headers, body: JSON.stringify(Object.assign({ action }, data)) }); }
+  catch { throw new Error("Could not reach the server. Check your internet."); }
+  let d = null; try { d = await r.json(); } catch {}
+  if (!d) throw new Error(r.status === 404 ? "The login service was not found. Deploy the whole folder (including the api folder), not only public." : "Server error " + r.status);
+  if (!r.ok) { if (r.status === 401 && signedIn !== false && action !== "changePassword") lock(); throw new Error(d.error || "Error " + r.status); }
+  return d;
+}
+function lock(msg) {
+  tok.set(""); me = null;
+  $("#userBar").hidden = true;
+  document.body.classList.add("locked");
+  $("#gPass").value = "";
+  say(msg || "", "err");
+}
+function say(t, kind) { const m = $("#gMsg"); m.textContent = t; m.className = "status" + (kind ? " " + kind : ""); }
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll("[data-g]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === m)));
+  $("#gNameW").hidden = m !== "register";
+  $("#gGo").textContent = m === "register" ? "Create account" : "Sign in";
+  $("#gPass").autocomplete = m === "register" ? "new-password" : "current-password";
+  $("#gNote").textContent = m === "register" && cfg.firstAccountIsAdmin ? "You are the first person here, so this account becomes the admin." : "";
+  say("");
+}
+function enter(d) {
+  tok.set(d.token); me = d.user;
+  $("#ubName").textContent = me.name;
+  $("#ubRole").textContent = me.role;
+  $("#ubAdmin").hidden = me.role !== "admin";
+  $("#userBar").hidden = false;
+  $("#gPass").value = "";
+  document.body.classList.remove("locked");
+  window.dispatchEvent(new CustomEvent("autocut-signin", { detail: { email: me.email } }));
+}
+document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => setMode(b.dataset.g));
+$("#gateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("#gEmail").value.trim(), password = $("#gPass").value;
+  if (!email || !password) { say("Type your email and password.", "err"); return; }
+  const go = $("#gGo"); go.disabled = true; say("One moment...", "busy");
+  try { enter(await api(mode, { email, password, name: $("#gName").value }, false)); }
+  catch (err) { say(err.message, "err"); }
+  go.disabled = false;
+});
+
+/* ---- password ---- */
+$("#ubPass").onclick = () => { $("#pwCur").value = $("#pwNew").value = ""; $("#pwMsg").textContent = ""; $("#pwDlg").showModal(); };
+$("#pwClose").onclick = () => $("#pwDlg").close();
+$("#pwForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const m = $("#pwMsg"); m.className = "status busy"; m.textContent = "Saving...";
+  try { await api("changePassword", { current: $("#pwCur").value, password: $("#pwNew").value }); m.className = "status"; m.textContent = "Password changed."; }
+  catch (err) { m.className = "status err"; m.textContent = err.message; }
+});
+$("#ubOut").onclick = () => { lock("You are signed out."); say("You are signed out."); };
+
+/* ---- admin ---- */
+const amsg = (t, k) => { const m = $("#adMsg"); m.textContent = t; m.className = "status" + (k ? " " + k : ""); };
+const cell = (tr, node) => { const td = document.createElement("td"); td.append(node); tr.append(td); return td; };
+const btn = (t, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm" + (cls ? " " + cls : ""); b.textContent = t; b.onclick = fn; return b; };
+async function adminCall(action, data, okText) {
+  amsg("Working...", "busy");
+  try { await api(action, data); amsg(okText || "Done."); }
+  catch (err) { amsg(err.message, "err"); }
+  await loadAdmin(true);
+}
+async function loadAdmin(keepMsg) {
+  try {
+    const d = await api("adminList", {});
+    if (!keepMsg) amsg("");
+    $("#adOpen").checked = d.settings.openSignup;
+    const rows = $("#adRows"); rows.textContent = "";
+    d.users.forEach(u => {
+      const tr = document.createElement("tr"), self = me && u.email === me.email;
+      const who = document.createElement("div");
+      const b = document.createElement("b"); b.textContent = u.name + (self ? " (you)" : "");
+      const s = document.createElement("div"); s.className = "meta"; s.textContent = u.email + (u.disabled ? " · disabled" : "");
+      who.append(b, s); cell(tr, who);
+      const sel = document.createElement("select");
+      ["user", "admin"].forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = r; sel.append(o); });
+      sel.value = u.role; sel.disabled = self;
+      sel.onchange = () => adminCall("adminUpdate", { email: u.email, role: sel.value }, "Role changed.");
+      cell(tr, sel);
+      cell(tr, document.createTextNode(u.lastLogin ? new Date(u.lastLogin).toLocaleString() : "never"));
+      const act = document.createElement("div"); act.className = "row";
+      act.append(
+        btn("Reset password", () => { const p = prompt("New password for " + u.email + " (8+ characters):"); if (p) adminCall("adminUpdate", { email: u.email, password: p }, "Password reset."); }),
+        btn(u.disabled ? "Enable" : "Disable", () => adminCall("adminUpdate", { email: u.email, disabled: !u.disabled }, u.disabled ? "Enabled." : "Disabled."), self ? "" : ""),
+        btn("Delete", () => { if (confirm("Delete " + u.email + "? This cannot be undone.")) adminCall("adminDelete", { email: u.email }, "Deleted."); }, "danger")
+      );
+      if (self) act.querySelectorAll("button").forEach((x, i) => { if (i > 0) x.disabled = true; });
+      cell(tr, act); rows.append(tr);
+    });
+  } catch (err) { amsg(err.message, "err"); }
+}
+$("#ubAdmin").onclick = () => { amsg(""); $("#adminDlg").showModal(); loadAdmin(); };
+$("#adClose").onclick = () => $("#adminDlg").close();
+$("#adOpen").onchange = e => adminCall("adminSettings", { openSignup: e.target.checked }, "Saved.");
+$("#anGo").onclick = async () => {
+  const email = $("#anEmail").value.trim(), password = $("#anPass").value;
+  if (!email || !password) { amsg("Type an email and a password.", "err"); return; }
+  await adminCall("adminCreate", { email, password, name: $("#anName").value, role: $("#anRole").value }, "User added.");
+  if ($("#adMsg").className.indexOf("err") < 0) { $("#anEmail").value = $("#anPass").value = $("#anName").value = ""; }
+};
+
+/* what the rest of the app uses */
+window.AC_AUTH = { headers: () => tok.get() ? { authorization: "Bearer " + tok.get() } : {}, expire: () => lock("Your session ended. Please sign in again.") };
+
+/* start: fail closed. The app stays hidden until the server says who you are. */
+(async () => {
+  try { cfg = Object.assign(cfg, await api("config", {}, false)); } catch (err) { say(err.message, "err"); $("#gGo").disabled = false; return; }
+  $("#gRegTab").hidden = !cfg.openSignup && !cfg.firstAccountIsAdmin;
+  if (cfg.firstAccountIsAdmin) { setMode("register"); }
+  if (tok.get()) { try { const d = await api("me", {}); enter({ token: tok.get(), user: d.user }); } catch (err) { /* lock() already ran on 401 */ if (document.body.classList.contains("locked")) say(err.message === "Please sign in again." ? "" : err.message, err.message === "Please sign in again." ? "" : "err"); } }
+})();
+})();
+</script>
+<script>
+(() => {
+"use strict";
+const FPS = 24;
+let W = 1280, H = 720;
+const PACE = { tight: 0.2, natural: 0.5, slow: 0.9 };
+const EX_TEXT = [
+  "MAYA: You said you'd be here by sunrise.",
+  "KAI: The train stopped. I ran the last six blocks.",
+  "MAYA: Then you missed it.",
+  "KAI: No. Look behind you.",
+  "MAYA: How long has it been like that?",
+  "KAI: Since you stopped waiting."
+].join("\n");
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const r2 = n => Math.round(n * 100) / 100;
+const pad = n => String(n).padStart(2, "0");
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const DL = {
+  save: async ({ filename, data }) => {
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    return { status: "saved" };
+  }
+};
+/* ---------- any AI: the browser sends the prompt to the AI function (presets) or straight to a custom address ---------- */
+const AIERR = { msg: "" };
+const aiCfg = () => ({ provider: $("#aiProv").value, key: $("#aiKey").value.trim(), model: $("#aiModel").value.trim(), base: $("#aiBase").value.trim().replace(/\/+$/, "") });
+function parseJson(text) {
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) throw { code: "upstream_error", msg: "The AI did not answer with JSON" };
+  try { return JSON.parse(text.slice(a, b + 1)); } catch { throw { code: "upstream_error", msg: "The AI answer was not valid JSON" }; }
+}
+const SAMPLE = {
+  json: async (prompt, opts = {}) => {
+    const c = aiCfg();
+    AIERR.msg = "";
+    try {
+      if (c.provider === "custom") {
+        if (!c.base) throw { msg: "Type the address of your AI in AI settings" };
+        const r = await fetch(c.base + "/chat/completions", { method: "POST", signal: opts.signal,
+          headers: Object.assign({ "content-type": "application/json" }, c.key ? { authorization: "Bearer " + c.key } : {}),
+          body: JSON.stringify({ model: c.model || "default", messages: [{ role: "user", content: prompt }] }) });
+        if (!r.ok) throw { msg: "Your AI answered " + r.status };
+        const d = await r.json();
+        return parseJson((((d.choices || [])[0] || {}).message || {}).content || "");
+      }
+      const r = await fetch("/api/autocut", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, window.AC_AUTH ? window.AC_AUTH.headers() : {}), signal: opts.signal,
+        body: JSON.stringify({ prompt, provider: c.provider, apiKey: c.key, model: c.model }) });
+      if (r.status === 401 && window.AC_AUTH) window.AC_AUTH.expire();
+      let d = null; try { d = await r.json(); } catch {}
+      if (!r.ok || !d || !d.plan) throw { msg: (d && d.error) || (r.status === 404 ? "The AI function was not found (deploy the whole folder, not only public)" : "AI error " + r.status) };
+      return d.plan;
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { code: "cancelled" };
+      AIERR.msg = (e && e.msg) || "Could not reach the AI";
+      throw { code: "upstream_error", msg: AIERR.msg };
+    }
+  }
+};
+const cap = n => Promise.resolve(n === "sample" ? SAMPLE : n === "downloads" ? DL : null);
+
+const S = { clips: [], segs: [], music: null, t: 0, playing: false, sel: null, pps: 60,
+  example: true, dirty: false, uid: 1, recording: false, onEnd: null, ctl: null };
+
+const el = {
+  cv: $("#stage"), status: $("#status"), script: $("#script"), meta: $("#scriptMeta"), list: $("#clipList"),
+  drop: $("#drop"), file: $("#fileIn"), play: $("#playBtn"), scrub: $("#scrub"), tc: $("#tc"),
+  scroll: $("#tlScroll"), inner: $("#tlInner"), rowR: $("#rowR"), rowV: $("#rowV"), rowC: $("#rowC"), rowA: $("#rowA"),
+  head: $("#head"), edit: $("#editBtn"), stop: $("#stopBtn"), pace: $("#pace"), arr: $("#arr"), capOn: $("#capOn"), exTag: $("#exTag")
+};
+const cx = el.cv.getContext("2d");
+
+/* two video players: while one plays, the other already has the next clip loaded, so clip changes never stall */
+const mkVid = () => {
+  const v = document.createElement("video");
+  v.playsInline = true; v.preload = "auto"; v.setAttribute("aria-hidden", "true");
+  v.style.cssText = "position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0";
+  document.body.appendChild(v);
+  v.addEventListener("seeked", () => draw());
+  v.addEventListener("loadeddata", () => draw());
+  return v;
+};
+const vids = [mkVid(), mkVid()];
+let vi = 0;
+const resetVids = () => vids.forEach(v => { v.dataset.seg = ""; });
+const dropVid = id => vids.forEach(v => { if (v.dataset.cid === id) { v.pause(); v.removeAttribute("src"); v.dataset.cid = ""; v.dataset.seg = ""; } });
+const mus = new Audio(); mus.preload = "auto"; mus.volume = 0.35;
+
+/* ---------- helpers ---------- */
+function say(msg, kind) {
+  el.status.textContent = msg || "";
+  el.status.className = "status" + (kind ? " " + kind : "");
+}
+const clipOf = seg => S.clips.find(c => c.id === seg.clipId);
+function sortClips() {
+  S.clips.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  S.clips.forEach((c, i) => { if (!c.example) c.hue = (i * 57 + 200) % 360; });
+}
+function layout() {
+  let t = 0;
+  const starts = S.segs.map(s => { const st = t; t += s.out - s.in; return st; });
+  return { starts, total: t };
+}
+function segIndex(t, starts) {
+  for (let i = starts.length - 1; i >= 0; i--) if (t >= starts[i] - 1e-6) return i;
+  return -1;
+}
+function tc(t) {
+  t = Math.max(0, t);
+  const m = Math.floor(t / 60), s = Math.floor(t % 60), f = Math.floor((t % 1) * FPS);
+  return pad(m) + ":" + pad(s) + ":" + pad(f);
+}
+function stamp(t) {
+  const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60,
+    s = Math.floor(ms / 1000) % 60, r = ms % 1000;
+  return pad(h) + ":" + pad(m) + ":" + pad(s) + "," + String(r).padStart(3, "0");
+}
+
+/* ---------- dialogue ---------- */
+function parseDialogue(txt) {
+  return txt.split(/\n+/).map(l => l.trim()).filter(Boolean).map((l, i) => {
+    const m = l.match(/^([A-Za-z][\w .'-]{0,24}):\s*(.+)$/);
+    const text = m ? m[2].trim() : l;
+    return { i, speaker: m ? m[1].trim() : "", text, est: r2(Math.max(1.2, text.split(/\s+/).length / 2.6 + 0.4)) };
+  });
+}
+function updateScriptMeta() {
+  const lines = parseDialogue(el.script.value);
+  const sp = new Set(lines.map(l => l.speaker).filter(Boolean));
+  const est = lines.reduce((a, l) => a + l.est, 0);
+  el.meta.textContent = lines.length
+    ? lines.length + " lines, " + sp.size + " speaker" + (sp.size === 1 ? "" : "s") + ", about " + est.toFixed(0) + "s of speech"
+    : "No dialogue yet. Without it, clips are joined in the order you added them.";
+}
+
+/* ---------- media bin ---------- */
+function exampleClips() {
+  return [
+    { name: "01_maya_rooftop_wide.mp4", note: "Wide shot, rooftop at dawn, Maya waiting alone, speaking", hue: 205 },
+    { name: "02_kai_stairs_running.mp4", note: "Kai out of breath on the stairwell, speaking", hue: 35 },
+    { name: "03_maya_closeup.mp4", note: "Maya close-up, tired and annoyed, speaking", hue: 340 },
+    { name: "04_kai_points_behind.mp4", note: "Kai points behind her, speaking", hue: 160 },
+    { name: "05_maya_turns_sunrise.mp4", note: "Maya turns to the sunrise skyline, speaking", hue: 280 },
+    { name: "06_kai_soft_close.mp4", note: "Kai close-up, soft smile, speaking", hue: 95 }
+  ].map(c => ({ id: "c" + S.uid++, example: true, dur: 8, ...c }));
+}
+function renderBin() {
+  const items = S.clips.map(c =>
+    '<li class="clip" style="--h:' + c.hue + '"><span class="chip"></span><div style="min-width:0"><div class="cname">' + esc(c.name) +
+    (c.example ? "<em>example</em>" : "") + '</div><input class="cnote" data-note="' + c.id + '" type="text" value="' + esc(c.note) +
+    '" placeholder="What happens in this clip?" aria-label="Note for ' + esc(c.name) + '"></div><span class="dur">' + c.dur.toFixed(1) +
+    's</span><button class="x" data-rm="' + c.id + '" type="button" aria-label="Remove ' + esc(c.name) + '">&times;</button></li>');
+  if (S.music) items.push('<li class="clip" style="--h:40"><span class="chip"></span><div style="min-width:0"><div class="cname">' + esc(S.music.name) +
+    '<em>music</em></div></div><span class="dur">' + S.music.dur.toFixed(1) + 's</span><button class="x" data-rm="music" type="button" aria-label="Remove music">&times;</button></li>');
+  el.list.innerHTML = items.join("") || '<li class="hint">No clips yet.</li>';
+}
+function probe(tag, url) {
+  return new Promise((res, rej) => {
+    const m = document.createElement(tag);
+    m.preload = "metadata";
+    m.onloadedmetadata = () => res(isFinite(m.duration) && m.duration > 0 ? m.duration : 8);
+    m.onerror = () => rej(new Error("unreadable"));
+    m.src = url;
+  });
+}
+function dropExample() {
+  if (!S.example) return;
+  S.example = false;
+  S.clips = S.clips.filter(c => !c.example);
+  S.segs = S.segs.filter(s => S.clips.some(c => c.id === s.clipId));
+  if (el.script.value.trim() === EX_TEXT) el.script.value = "";
+  el.exTag.hidden = true;
+  updateScriptMeta();
+}
+async function addFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  let added = 0, addedVideo = 0, skipped = [];
+  for (const f of list) {
+    const isV = f.type.startsWith("video/") || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+    const isA = f.type.startsWith("audio/") || /\.(mp3|wav|m4a|ogg)$/i.test(f.name);
+    if (!isV && !isA) { skipped.push(f.name); continue; }
+    const url = URL.createObjectURL(f);
+    try {
+      const dur = await probe(isV ? "video" : "audio", url);
+      dropExample();
+      if (isV) {
+        addedVideo++;
+        const n = S.clips.length;
+        S.clips.push({ id: "c" + S.uid++, name: f.name, note: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "), dur: r2(dur), url, hue: (n * 57 + 200) % 360 });
+      } else {
+        if (S.music) URL.revokeObjectURL(S.music.url);
+        S.music = { name: f.name, url, dur: r2(dur) };
+        mus.src = url;
+      }
+      added++;
+    } catch (e) { URL.revokeObjectURL(url); skipped.push(f.name); }
+  }
+  sortClips();
+  if (added) PJ.touched = true;
+  renderBin(); renderTimeline(); draw();
+  if (addedVideo && relink()) { /* saved timeline restored, or waiting for the rest of the clips */ }
+  else if (addedVideo && !S.dirty) autoArrange();
+  else if (addedVideo) say("New clips added. Your manual edits are kept. Press Re-arrange clips to rebuild the whole cut in file-name order.");
+  else if (added) say(added + " file" + (added === 1 ? "" : "s") + " added and ordered by file name. Paste the dialogue, then press Auto generate video cut.");
+  if (skipped.length) say("Could not read: " + skipped.join(", ") + ". Use MP4, MOV, WebM or common audio files.", "err");
+}
+
+/* ---------- editing logic ---------- */
+function mkSeg(clip, a, b, line, tr) {
+  return { id: "s" + S.uid++, clipId: clip.id, in: r2(a), out: r2(b), text: line ? line.text : "", speaker: line ? line.speaker : "", tr };
+}
+function sequenceOnly() {
+  return S.clips.map((c, i) => mkSeg(c, 0, c.dur, null, i === 0 ? "fade" : "cut"));
+}
+function heuristic(lines) {
+  return el.arr.value === "speaker" ? heuristicSpeaker(lines) : el.arr.value === "name" ? heuristicName(lines) : heuristicWhole(lines);
+}
+/* Every clip is kept whole and joined back to back in file-name order, so the show never jumps.
+   Dialogue is only text: each clip's lines are spread over that clip's full length as captions. */
+function heuristicWhole(lines) {
+  if (!lines.length) return sequenceOnly();
+  const C = S.clips.length, L = lines.length, segs = [];
+  S.clips.forEach((clip, k) => {
+    const mine = lines.slice(Math.floor(k * L / C), Math.floor((k + 1) * L / C)), first = k === 0;
+    if (!mine.length) { segs.push(mkSeg(clip, 0, clip.dur, null, first ? "fade" : "cut")); return; }
+    const total = mine.reduce((a, l) => a + l.est, 0);
+    let a = 0;
+    mine.forEach((l, j) => {
+      const b = j === mine.length - 1 ? clip.dur : Math.min(clip.dur, a + clip.dur * l.est / total);
+      segs.push(mkSeg(clip, a, b, l, first && j === 0 ? "fade" : "cut"));
+      a = b;
+    });
+  });
+  return segs;
+}
+function heuristicSpeaker(lines) {
+  const gap = PACE[el.pace.value], cur = {}, used = new Set(), segs = [];
+  let rr = 0;
+  lines.forEach(l => {
+    let clip = null;
+    if (l.speaker) {
+      const k = l.speaker.toLowerCase();
+      clip = S.clips.find(c => (" " + (c.name + " " + c.note).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ") + " ").includes(" " + k + " "));
+    }
+    if (!clip) { clip = S.clips[rr % S.clips.length]; rr++; }
+    const need = Math.min(l.est + gap, clip.dur);
+    let a = cur[clip.id] || 0;
+    if (a + need > clip.dur + 0.01) a = 0;
+    const b = Math.min(clip.dur, a + need);
+    cur[clip.id] = b; used.add(clip.id);
+    segs.push(mkSeg(clip, a, b, l, "cut"));
+  });
+  const spare = S.clips.filter(c => !used.has(c.id));
+  if (spare.length) {
+    segs.unshift(mkSeg(spare[0], 0, Math.min(2.5, spare[0].dur), null, "fade"));
+    spare.slice(1).forEach(c => segs.push(mkSeg(c, 0, Math.min(2, c.dur), null, "fade")));
+  } else if (segs.length) segs[0].tr = "fade";
+  return segs;
+}
+function heuristicName(lines) {
+  const gap = PACE[el.pace.value], C = S.clips.length, L = lines.length, segs = [];
+  S.clips.forEach((clip, k) => {
+    const from = Math.floor(k * L / C), to = Math.floor((k + 1) * L / C);
+    if (to <= from) { segs.push(mkSeg(clip, 0, Math.min(2.5, clip.dur), null, k === 0 ? "fade" : "cut")); return; }
+    let a = 0;
+    for (let i = from; i < to; i++) {
+      const l = lines[i], need = Math.min(l.est + gap, clip.dur);
+      if (a + need > clip.dur + 0.01) a = 0;
+      const b = Math.min(clip.dur, a + need);
+      segs.push(mkSeg(clip, a, b, l, k === 0 && i === from ? "fade" : "cut"));
+      a = b;
+    }
+  });
+  return segs;
+}
+function fromPlan(plan, lines) {
+  if (!plan || !Array.isArray(plan.segments) || !plan.segments.length) return null;
+  const gap = PACE[el.pace.value], out = [];
+  for (const p of plan.segments) {
+    const clip = S.clips.find(c => c.id === p.clip);
+    if (!clip) continue;
+    const line = Number.isInteger(p.line) ? lines[p.line] : null;
+    let a = Math.max(0, Number(p.in) || 0), b = Number(p.out);
+    if (!isFinite(b)) b = a + (line ? line.est + gap : 2);
+    if (a >= clip.dur - 0.5) a = 0;
+    b = Math.min(clip.dur, Math.max(b, a + 0.8));
+    const need = line ? Math.min(line.est + gap * 0.5, clip.dur) : 0;
+    if (b - a < need) { b = Math.min(clip.dur, a + need); if (b - a < need) a = Math.max(0, b - need); }
+    out.push(mkSeg(clip, a, b, line, p.transition === "fade" ? "fade" : "cut"));
+  }
+  if (el.arr.value === "name") {
+    const idx = out.map(s => S.clips.findIndex(c => c.id === s.clipId));
+    if (idx.some((v, i) => i && v < idx[i - 1])) return null;
+  }
+  const got = new Set(plan.segments.filter(p => S.clips.some(c => c.id === p.clip)).map(p => p.line));
+  if (lines.some(l => !got.has(l.i))) return null;
+  return out.length ? out : null;
+}
+function buildPrompt(lines) {
+  const clips = S.clips.map(c => '- id "' + c.id + '", file "' + c.name + '", ' + c.dur.toFixed(1) + 's, note: ' + (c.note || "none")).join("\n");
+  const dl = lines.map(l => "- line " + l.i + ", speaker " + (l.speaker || "none") + ', about ' + l.est + 's: "' + l.text + '"').join("\n");
+  return "You are the editor of a short video made from AI-generated clips. Build the cut.\n\nClips:\n" + clips +
+    "\n\nDialogue, in order:\n" + dl + "\n\nPacing: " + el.pace.value + " (leave about " + PACE[el.pace.value] + "s after each line).\n\n" +
+    "Rules:\n- One segment per dialogue line, in the same order.\n" +
+    (el.arr.value === "speaker"
+      ? "- Pick the clip whose note and file name best fit the speaker and the line.\n"
+      : "- The file names set the order of the story (01, 02, 03, or scene and shot numbers). The clips above are already in that order. Use them from first to last and never go back to an earlier file. Spread the dialogue lines across the clips in that order, with several lines on one clip when there are more lines than clips. Use the notes only to decide what fits inside that order.\n") +
+    "- in and out are seconds inside that clip: 0 <= in < out <= the clip length.\n- Each segment is at least as long as the line's speaking estimate plus the pacing gap.\n" +
+    "- Do not reuse the same stretch of a clip twice.\n- transition is \"cut\" or \"fade\". Use fade only for the first segment or a change of scene.\n" +
+    "- Clips that no line needs may become B-roll segments with line null, 3 seconds at most, placed where they fit the story.\n\n" +
+    'Reply with only JSON like {"segments":[{"line":0,"clip":"c1","in":0,"out":3.2,"transition":"fade"}],"summary":"one sentence about the cut"}';
+}
+function autoArrange() {
+  if (!S.clips.length) return;
+  pause();
+  const lines = parseDialogue(el.script.value);
+  S.segs = lines.length ? heuristic(lines) : sequenceOnly();
+  S.sel = null; S.t = 0; S.dirty = false;
+  refreshAll();
+  if ($("#autoArt").checked) makeArt(false);
+  const whole = el.arr.value === "whole";
+  say("Cut built automatically in file-name order: " + S.clips.length + " clip" + (S.clips.length === 1 ? "" : "s") + ", " + layout().total.toFixed(1) + "s" + (whole ? ", every clip kept whole with no cuts between them." : ".") + " Press Auto generate video cut to write dialogue and render, or click a block on the timeline to edit by hand.");
+}
+
+/* ---------- auto dialogue (text only, never a voice) ---------- */
+const DLG = [
+  ["{A}: Wait... did you see that?", "{B}: See what? I saw nothing."],
+  ["{A}: This is where it all started.", "{B}: Then we finish it today."],
+  ["{A}: Something is wrong here.", "{B}: Stay close to me."],
+  ["{A}: It just got worse.", "{B}: Then we move now."],
+  ["{A}: You knew all along?", "{B}: I wanted to tell you."],
+  ["{A}: I am going to do it.", "{B}: That is a huge risk."],
+  ["{A}: Say it to my face.", "{B}: Fine. I will."],
+  ["{A}: Wait... that was you?", "{B}: It was always me."],
+  ["{A}: So what happens now?", "{B}: Watch the next episode."]
+];
+function localDialogue() {
+  const n = S.clips.length, ch = words("#cChars"), A = (ch[0] || "Maya").toUpperCase(), B = (ch[1] || "Kai").toUpperCase(), out = [];
+  S.clips.forEach((c, i) => {
+    const t = DLG[i === n - 1 && n > 1 ? DLG.length - 1 : Math.min(i, DLG.length - 2)], f = x => x.replace("{A}", A).replace("{B}", B);
+    let first = f(t[0]);
+    if (i === 0 && rbHook()) first = A + ": " + rbHook();
+    out.push(first);
+    if (c.dur >= 6) out.push(f(t[1]));
+  });
+  return out.join("\n");
+}
+async function writeDialogue(signal) {
+  const n = S.clips.length, lang = $("#nLang").value;
+  const fromPlan = S.plan && Array.isArray(S.plan.clips) ? S.plan.clips.flatMap(c => Array.isArray(c.dialogue) ? c.dialogue : []).join("\n") : "";
+  if (fromPlan.trim()) return { text: fromPlan, how: "your clip plan" };
+  try {
+    const d = await SAMPLE.json("Write the on-screen dialogue for a short video made of " + n + " clips, in order. The dialogue is text only (captions): nobody will speak it, so write no stage directions.\nLanguage: " + lang +
+      "\nStory idea: " + ($("#nIdea").value.trim() || "your choice") + "\nCharacters: " + (words("#cChars").join(", ") || "your choice") +
+      "\nClips:\n" + S.clips.map((c, i) => "- clip " + (i + 1) + ", " + c.dur.toFixed(0) + "s: " + (c.note || c.name)).join("\n") +
+      '\nGive one or two short lines per clip (about ' + 2.2 + ' words per second at most), in clip order. Reply with only JSON like {"lines":["SPEAKER: line"]}.', { signal });
+    if (d && Array.isArray(d.lines) && d.lines.length) return { text: d.lines.map(String).join("\n"), how: "the AI" };
+  } catch (e) { if (e && e.code === "cancelled") throw e; }
+  return { text: localDialogue(), how: "the built-in writer" + (lang === "English" ? "" : " (English only, connect an AI for " + lang + ")") };
+}
+async function autoDialogue() {
+  if (!S.clips.length) { say("Add clips first.", "err"); return false; }
+  say("Writing the dialogue as text...", "busy");
+  const r = await writeDialogue();
+  dropExample();
+  el.script.value = r.text; updateScriptMeta();
+  say("Dialogue written by " + r.how + ". It shows as captions only, with no voice.");
+  return true;
+}
+async function autoEdit() {
+  if (!S.clips.length) { say("Add at least one clip first.", "err"); return; }
+  let lines = parseDialogue(el.script.value);
+  pause();
+  if (!lines.length && $("#autoDlg").checked) {
+    el.edit.disabled = true;
+    try { await autoDialogue(); } finally { el.edit.disabled = false; }
+    lines = parseDialogue(el.script.value);
+  }
+  if (el.arr.value === "whole") { /* nothing to decide: keep every clip whole */
+    S.segs = heuristic(lines); S.sel = null; S.t = 0; S.dirty = false; refreshAll();
+    say("Cut ready: all " + S.clips.length + " clips kept whole and joined with no cuts, " + layout().total.toFixed(1) + "s." + (lines.length ? " " + lines.length + " caption lines are timed inside the clips." : ""));
+    if ($("#autoArt").checked) await makeArt(true);
+    if ($("#autoRender").checked) renderVideo();
+    return;
+  }
+  if (!lines.length) {
+    S.segs = sequenceOnly(); S.sel = null; S.t = 0; S.dirty = false; refreshAll();
+    say("No dialogue, so the clips are joined in order. Paste a script to get a matched cut.");
+    if ($("#autoRender").checked) renderVideo();
+    return;
+  }
+  el.edit.disabled = true; el.stop.hidden = false;
+  say("The AI is cutting the scene. This can take up to a minute.", "busy");
+  let segs = null, summary = "", how = "local";
+  const ctl = new AbortController(); S.ctl = ctl;
+  try {
+    const sample = await cap("sample");
+    if (sample) {
+      const plan = await sample.json(buildPrompt(lines), { cache: false, signal: ctl.signal });
+      segs = fromPlan(plan, lines);
+      if (segs) { how = "ai"; summary = plan && typeof plan.summary === "string" ? plan.summary : ""; }
+    }
+  } catch (e) {
+    if (e && e.code === "cancelled") {
+      el.edit.disabled = false; el.stop.hidden = true; S.ctl = null; say("Stopped. Your timeline was not changed."); return;
+    }
+  }
+  S.ctl = null;
+  let note = "";
+  if (!segs) { segs = heuristic(lines); note = " The AI service was not reachable or its plan did not cover every line, so the built-in rules made this cut."; }
+  S.segs = segs; S.sel = null; S.t = 0; S.dirty = false;
+  el.edit.disabled = false; el.stop.hidden = true;
+  refreshAll();
+  const total = layout().total;
+  say((how === "ai" ? "Cut ready: " : "Cut ready: ") + segs.length + " segments, " + total.toFixed(1) + "s." + (summary ? " " + summary : "") + note);
+  if ($("#autoArt").checked) await makeArt(true);
+  if ($("#autoRender").checked) renderVideo();
+}
+
+/* ---------- drawing ---------- */
+function wrap(text, maxW) {
+  const words = text.split(/\s+/), lines = []; let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (cx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function caption(seg) {
+  if (!seg.text || !el.capOn.checked) return;
+  cx.textAlign = "center"; cx.textBaseline = "alphabetic";
+  cx.font = "600 38px Inter, system-ui, sans-serif";
+  const lines = wrap(seg.text, W * 0.76), lh = 48;
+  const bw = Math.min(W * 0.84, Math.max(...lines.map(l => cx.measureText(l).width)) + 56);
+  const hasSp = !!seg.speaker, bh = lines.length * lh + 24 + (hasSp ? 30 : 0), by = H - (H > W ? H * 0.2 : 48) - bh;
+  cx.fillStyle = "rgba(0,0,0,.66)";
+  cx.beginPath(); cx.roundRect ? cx.roundRect((W - bw) / 2, by, bw, bh, 10) : cx.rect((W - bw) / 2, by, bw, bh); cx.fill();
+  let y = by + 12;
+  if (hasSp) {
+    cx.font = "600 22px Inter, system-ui, sans-serif"; cx.fillStyle = "#7fe0d3";
+    cx.fillText(seg.speaker.toUpperCase(), W / 2, y + 22); y += 30;
+    cx.font = "600 38px Inter, system-ui, sans-serif";
+  }
+  cx.fillStyle = "#fff";
+  lines.forEach((l, i) => cx.fillText(l, W / 2, y + 34 + i * lh));
+}
+function slate(clip, ct) {
+  const g = cx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "hsl(" + clip.hue + " 45% 24%)"); g.addColorStop(1, "hsl(" + ((clip.hue + 40) % 360) + " 50% 11%)");
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  cx.textAlign = "center"; cx.textBaseline = "alphabetic";
+  cx.fillStyle = "rgba(255,255,255,.9)"; cx.font = "600 46px 'Space Grotesk', system-ui, sans-serif";
+  cx.fillText(clip.name, W / 2, H / 2 - 40);
+  cx.fillStyle = "rgba(255,255,255,.6)"; cx.font = "500 24px Inter, system-ui, sans-serif";
+  cx.fillText(clip.note, W / 2, H / 2 + 4);
+  cx.font = "500 20px 'JetBrains Mono', monospace"; cx.fillText("EXAMPLE CLIP  " + tc(ct), W / 2, H / 2 + 44);
+  cx.fillStyle = "rgba(255,255,255,.2)"; cx.fillRect(W / 2 - 220, H / 2 + 70, 440, 6);
+  cx.fillStyle = "rgba(255,255,255,.8)"; cx.fillRect(W / 2 - 220, H / 2 + 70, 440 * clamp(ct / clip.dur, 0, 1), 6);
+}
+function emptyStage(msg) {
+  cx.fillStyle = "#0b0c0f"; cx.fillRect(0, 0, W, H);
+  cx.textAlign = "center"; cx.fillStyle = "rgba(255,255,255,.55)"; cx.font = "500 30px Inter, system-ui, sans-serif";
+  cx.fillText(msg, W / 2, H / 2);
+}
+function draw() {
+  const k0 = el.cv.width / W;
+  cx.setTransform(k0, 0, 0, k0, 0, 0);
+  cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = "high";
+  const { starts } = layout(), i = segIndex(S.t, starts);
+  if (i < 0) { emptyStage(S.clips.length ? "Press Auto generate video cut" : "Drop clips and paste dialogue to begin"); return; }
+  const seg = S.segs[i], clip = clipOf(seg), local = S.t - starts[i];
+  if (!clip) { emptyStage("Clip missing"); return; }
+  if (clip.url) {
+    const vid = vids[vi];
+    if (!(vid.dataset.cid === clip.id && vid.readyState >= 2 && !vid.seeking)) return;
+    cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+    const vw = vid.videoWidth || W, vh = vid.videoHeight || H, k = Math.min(W / vw, H / vh);
+    cx.drawImage(vid, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k);
+  } else slate(clip, seg.in + local);
+  if (seg.tr === "fade" && S.playing && local < 0.5) { cx.fillStyle = "rgba(0,0,0," + (1 - local / 0.5) + ")"; cx.fillRect(0, 0, W, H); }
+  caption(seg);
+}
+
+/* ---------- playback ---------- */
+let last = 0, raf = 0;
+function place(v, t) {
+  if (v.readyState >= 1) v.currentTime = t;
+  else v.addEventListener("loadedmetadata", () => { v.currentTime = t; }, { once: true });
+}
+function load(v, clip, seg, t) {
+  if (v.dataset.cid !== clip.id) { v.dataset.cid = clip.id; v.src = clip.url; }
+  v.dataset.seg = seg.id; v.pause(); place(v, t);
+}
+const joined = (a, b) => a && b && a.clipId === b.clipId && Math.abs(b.in - a.out) < 0.05;
+function syncMedia() {
+  const { starts } = layout(), i = segIndex(S.t, starts);
+  if (i < 0) { vids.forEach(v => v.pause()); mus.pause(); return; }
+  const seg = S.segs[i], clip = clipOf(seg), want = seg.in + (S.t - starts[i]);
+  if (clip && clip.url) {
+    let a = vids[vi], b = vids[1 - vi];
+    if (a.dataset.seg !== seg.id) {
+      if (a.dataset.cid === clip.id && a.readyState >= 2 && Math.abs(a.currentTime - want) < 0.3) a.dataset.seg = seg.id; /* same clip keeps rolling: no seek, no gap */
+      else if (b.dataset.seg === seg.id && b.dataset.cid === clip.id) { /* next clip was already loaded: swap players */
+        a.pause(); vi = 1 - vi; a = b; b = vids[1 - vi];
+        if (Math.abs(a.currentTime - want) > 0.3) place(a, want);
+      } else load(a, clip, seg, want);
+    } else if (a.readyState >= 2 && Math.abs(a.currentTime - want) > 0.4) place(a, want);
+    if (S.playing) { if (a.paused) a.play().catch(() => {}); } else a.pause();
+    b.pause();
+    let j = i + 1;
+    while (S.segs[j] && joined(S.segs[j - 1], S.segs[j])) j++;
+    const nx = S.segs[j], nc = nx && clipOf(nx);
+    if (nc && nc.url && b.dataset.seg !== nx.id) load(b, nc, nx, nx.in); /* get the next clip ready early */
+  } else vids.forEach(v => v.pause());
+  if (S.music) {
+    if (S.t < S.music.dur) {
+      if (Math.abs(mus.currentTime - S.t) > 0.5) mus.currentTime = S.t;
+      if (S.playing) { if (mus.paused) mus.play().catch(() => {}); } else mus.pause();
+    } else mus.pause();
+  }
+}
+function updateUI() {
+  const { total } = layout();
+  el.tc.innerHTML = tc(S.t) + " <span>/ " + tc(total) + "</span>";
+  el.scrub.value = total ? Math.round(S.t / total * 1000) : 0;
+  const x = S.t * S.pps;
+  el.head.style.transform = "translateX(" + x + "px)";
+  if (S.playing) {
+    const sc = el.scroll;
+    if (x > sc.scrollLeft + sc.clientWidth - 40 || x < sc.scrollLeft) sc.scrollLeft = Math.max(0, x - 80);
+  }
+}
+function seek(t) {
+  const { total } = layout();
+  S.t = clamp(t, 0, total); resetVids();
+  syncMedia(); draw(); updateUI();
+}
+function tick(ts) {
+  if (!S.playing) return;
+  S.t += (ts - last) / 1000; last = ts;
+  const { total } = layout();
+  if (S.t >= total) {
+    S.t = total; pause(true); draw(); updateUI();
+    return;
+  }
+  syncMedia(); draw(); updateUI();
+  raf = requestAnimationFrame(tick);
+}
+function play() {
+  const { total } = layout();
+  if (S.playing || !total) return;
+  if (S.t >= total - 0.05) S.t = 0;
+  S.playing = true; last = performance.now();
+  el.play.textContent = "Pause";
+  syncMedia(); raf = requestAnimationFrame(tick);
+}
+function pause(done) {
+  const end = S.onEnd; S.onEnd = null; if (end) end(done === true);
+  S.playing = false; cancelAnimationFrame(raf);
+  vids.forEach(v => v.pause()); mus.pause();
+  el.play.textContent = "Play";
+}
+el.play.onclick = () => S.playing ? pause() : play();
+el.scrub.oninput = () => { if (S.onEnd) return; const { total } = layout(); seek(el.scrub.value / 1000 * total); };
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && document.activeElement === document.body) { e.preventDefault(); S.playing ? pause() : play(); }
+});
+
+/* ---------- timeline ---------- */
+function renderTimeline() {
+  const { starts, total } = layout(), pps = S.pps;
+  el.inner.style.width = Math.max(Math.ceil(total * pps) + 60, el.scroll.clientWidth - 2) + "px";
+  const step = pps >= 80 ? 1 : pps >= 40 ? 2 : 5;
+  let r = "";
+  for (let s = 0; s <= Math.ceil(total) + 2; s += step) r += '<span class="tick" style="left:' + s * pps + 'px">' + Math.floor(s / 60) + ":" + pad(s % 60) + "</span>";
+  el.rowR.innerHTML = r;
+  el.rowV.innerHTML = S.segs.map((s, i) => {
+    const c = clipOf(s);
+    return '<div class="blk v' + (s.id === S.sel ? " sel" : "") + '" data-id="' + s.id + '" style="left:' + starts[i] * pps + "px;width:" +
+      Math.max((s.out - s.in) * pps - 2, 4) + "px;--h:" + (c ? c.hue : 210) + '" title="' + esc(c ? c.name : "") + '">' + esc(c ? c.name : "missing clip") + "</div>";
+  }).join("") || '<p class="hint">Press Auto generate video cut.</p>';
+  el.rowC.innerHTML = S.segs.map((s, i) => s.text
+    ? '<div class="blk c' + (s.id === S.sel ? " sel" : "") + '" data-id="' + s.id + '" style="left:' + starts[i] * pps + "px;width:" + Math.max((s.out - s.in) * pps - 2, 4) + 'px">' + esc(s.text) + "</div>" : "").join("");
+  el.rowA.innerHTML = S.music
+    ? '<div class="blk a" style="left:0;width:' + Math.max(Math.min(S.music.dur, total || S.music.dur) * pps - 2, 4) + 'px">' + esc(S.music.name) + "</div>"
+    : '<p class="hint">Drop an audio file for a music bed.</p>';
+  updateUI();
+}
+let scrubbing = false;
+function seekFromEvent(e) {
+  if (S.onEnd) return;
+  const rect = el.inner.getBoundingClientRect();
+  seek((e.clientX - rect.left) / S.pps);
+}
+el.inner.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".blk[data-id]");
+  if (b) select(b.dataset.id);
+  scrubbing = true; el.inner.setPointerCapture(e.pointerId); seekFromEvent(e);
+});
+el.inner.addEventListener("pointermove", e => { if (scrubbing) seekFromEvent(e); });
+el.inner.addEventListener("pointerup", () => { scrubbing = false; });
+el.inner.addEventListener("pointercancel", () => { scrubbing = false; });
+$("#zoom").oninput = e => { S.pps = Number(e.target.value); renderTimeline(); };
+
+/* ---------- inspector ---------- */
+const I = { clip: $("#iClip"), inn: $("#iIn"), out: $("#iOut"), tr: $("#iTr"), spk: $("#iSpk"), text: $("#iText"), body: $("#inspBody"), empty: $("#inspEmpty") };
+const selSeg = () => S.segs.find(s => s.id === S.sel);
+function select(id) { S.sel = id; fillInspector(); renderTimeline(); }
+function fillInspector() {
+  const s = selSeg();
+  I.body.hidden = !s; I.empty.hidden = !!s;
+  if (!s) return;
+  I.clip.innerHTML = S.clips.map(c => '<option value="' + c.id + '">' + esc(c.name) + "</option>").join("");
+  I.clip.value = s.clipId; I.inn.value = s.in; I.out.value = s.out; I.tr.value = s.tr; I.spk.value = s.speaker; I.text.value = s.text;
+}
+function changed() { S.dirty = true; renderTimeline(); seek(S.t); }
+I.clip.onchange = () => { const s = selSeg(); if (!s) return; const c = S.clips.find(x => x.id === I.clip.value); s.clipId = c.id; s.out = Math.min(s.out, c.dur); s.in = Math.min(s.in, Math.max(0, s.out - 0.3)); fillInspector(); changed(); };
+I.inn.onchange = () => { const s = selSeg(), c = s && clipOf(s); if (!s || !c) return; s.in = r2(clamp(Number(I.inn.value) || 0, 0, s.out - 0.2)); I.inn.value = s.in; changed(); };
+I.out.onchange = () => { const s = selSeg(), c = s && clipOf(s); if (!s || !c) return; s.out = r2(clamp(Number(I.out.value) || 0, s.in + 0.2, c.dur)); I.out.value = s.out; changed(); };
+I.tr.onchange = () => { const s = selSeg(); if (s) { s.tr = I.tr.value; S.dirty = true; draw(); } };
+I.spk.oninput = () => { const s = selSeg(); if (s) { s.speaker = I.spk.value; S.dirty = true; draw(); } };
+I.text.oninput = () => { const s = selSeg(); if (s) { s.text = I.text.value; S.dirty = true; renderTimeline(); draw(); } };
+$("#bEarlier").onclick = () => { const i = S.segs.findIndex(s => s.id === S.sel); if (i > 0) { [S.segs[i - 1], S.segs[i]] = [S.segs[i], S.segs[i - 1]]; changed(); } };
+$("#bLater").onclick = () => { const i = S.segs.findIndex(s => s.id === S.sel); if (i >= 0 && i < S.segs.length - 1) { [S.segs[i + 1], S.segs[i]] = [S.segs[i], S.segs[i + 1]]; changed(); } };
+$("#bRemove").onclick = () => { const i = S.segs.findIndex(s => s.id === S.sel); if (i >= 0) { S.segs.splice(i, 1); S.sel = null; fillInspector(); changed(); } };
+$("#bSplit").onclick = () => {
+  const { starts } = layout(), i = S.segs.findIndex(s => s.id === S.sel);
+  if (i < 0) return;
+  const s = S.segs[i], local = S.t - starts[i];
+  if (local < 0.3 || s.out - s.in - local < 0.3) { say("Move the playhead inside the selected cut, at least 0.3s from either end.", "err"); return; }
+  const second = { ...s, id: "s" + S.uid++, in: r2(s.in + local), text: "", speaker: "", tr: "cut" };
+  s.out = r2(s.in + local);
+  S.segs.splice(i + 1, 0, second);
+  fillInspector(); changed();
+};
+
+/* ---------- bin + project events ---------- */
+el.list.addEventListener("input", e => {
+  const id = e.target.dataset && e.target.dataset.note;
+  const c = id && S.clips.find(x => x.id === id);
+  if (c) c.note = e.target.value;
+});
+el.list.addEventListener("click", e => {
+  const id = e.target.dataset && e.target.dataset.rm;
+  if (!id) return;
+  pause();
+  if (id === "music") { URL.revokeObjectURL(S.music.url); S.music = null; mus.removeAttribute("src"); }
+  else {
+    const c = S.clips.find(x => x.id === id);
+    if (c && c.url) { dropVid(id); URL.revokeObjectURL(c.url); }
+    S.clips = S.clips.filter(x => x.id !== id);
+    S.segs = S.segs.filter(s => s.clipId !== id);
+  }
+  if (!selSeg()) S.sel = null;
+  refreshAll();
+});
+$("#pickBtn").onclick = () => el.file.click();
+el.file.onchange = () => { addFiles(el.file.files); el.file.value = ""; };
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); el.drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { if (ev === "drop" || e.target === document.documentElement) el.drop.classList.remove("drag"); }));
+document.addEventListener("drop", e => { if (e.dataTransfer && !e.dataTransfer.files.length) return; e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+document.addEventListener("paste", e => { const f = e.clipboardData && e.clipboardData.files; if (f && f.length) { e.preventDefault(); addFiles(f); } });
+el.script.addEventListener("input", updateScriptMeta);
+el.capOn.onchange = draw;
+el.edit.onclick = autoEdit;
+$("#dlgBtn").onclick = async e => {
+  e.target.disabled = true;
+  try { if (await autoDialogue()) autoArrange(); } finally { e.target.disabled = false; }
+};
+el.arr.onchange = () => { if (S.clips.length) autoArrange(); };
+$("#arrBtn").onclick = () => { if (!S.clips.length) { say("Add clips first.", "err"); return; } autoArrange(); };
+el.stop.onclick = () => { if (S.ctl) S.ctl.abort(); };
+$("#clearBtn").onclick = () => {
+  pause();
+  S.clips.forEach(c => c.url && URL.revokeObjectURL(c.url));
+  if (S.music) URL.revokeObjectURL(S.music.url);
+  S.clips = []; S.segs = []; S.music = null; S.sel = null; S.t = 0; S.example = false; S.dirty = false;
+  el.script.value = ""; el.exTag.hidden = true; vids.forEach(v => dropVid(v.dataset.cid)); mus.removeAttribute("src");
+  updateScriptMeta(); refreshAll(); say("Empty project. Drop your clips to begin.");
+};
+function refreshAll() { renderBin(); fillInspector(); renderTimeline(); seek(S.t); }
+
+/* ---------- export ---------- */
+async function save(filename, data) {
+  const dl = await cap("downloads");
+  if (!dl) { say("This browser blocked the download. Check the site permissions and try again.", "err"); return false; }
+  try { await dl.save({ filename, data }); say("Saved " + filename + "."); return true; }
+  catch (e) {
+    const m = { declined: "Save cancelled.", too_large: "That file is too large to save here.", host_unavailable: "This app cannot save files. Open the site in a browser on a computer.", rate_limited: "Wait a moment and try again." };
+    say(m[e && e.code] || "Could not save the file.", "err"); return false;
+  }
+}
+function needSegs() { if (!S.segs.length) { say("Build the cut first.", "err"); return true; } return false; }
+$("#expCap").onclick = () => {
+  if (needSegs()) return;
+  const { starts } = layout(); let n = 1, out = "";
+  S.segs.forEach((s, i) => { if (!s.text) return; out += (n++) + "\n" + stamp(starts[i]) + " --> " + stamp(starts[i] + s.out - s.in) + "\n" + (s.speaker ? s.speaker + ": " : "") + s.text + "\n\n"; });
+  if (!out) { say("No captions to export.", "err"); return; }
+  save("autocut-captions.srt", out);
+};
+$("#expEdl").onclick = () => {
+  if (needSegs()) return;
+  const { starts, total } = layout();
+  const edl = { fps: FPS, duration: r2(total), music: S.music ? S.music.name : null,
+    segments: S.segs.map((s, i) => { const c = clipOf(s); return { start: r2(starts[i]), clip: c ? c.name : null, in: s.in, out: s.out, speaker: s.speaker, text: s.text, transition: s.tr }; }) };
+  save("autocut-edit-list.json", JSON.stringify(edl, null, 2));
+};
+let videoDir = null;
+$("#dirBtn").onclick = async () => {
+  const note = m => { $("#dirNote").textContent = m; };
+  if (!window.showDirectoryPicker) { note("This browser cannot create folders. Videos go to Downloads. Use Chrome or Edge on a computer."); return; }
+  try {
+    const parent = await window.showDirectoryPicker({ mode: "readwrite" });
+    videoDir = await parent.getDirectoryHandle("videos", { create: true });
+    note("Auto saving to " + parent.name + "/videos");
+  } catch (e) { note(e && e.name === "AbortError" ? "No folder chosen." : "Folders are not available here. Videos go to Downloads."); }
+};
+async function saveVideo(blob) {
+  const d = new Date(), name = "videos-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + ".webm";
+  if (videoDir) {
+    try {
+      const file = await videoDir.getFileHandle(name, { create: true });
+      const out = await file.createWritable();
+      await out.write(blob); await out.close();
+      say("Saved videos/" + name + "."); return;
+    } catch { $("#dirNote").textContent = "Could not write to the folder, so this one goes to Downloads."; }
+  }
+  await save(name, blob);
+}
+let AC = null, DEST = null;
+function audioGraph() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  DEST = AC.createMediaStreamDestination();
+  [...vids, mus].forEach(m => { const n = AC.createMediaElementSource(m); n.connect(AC.destination); n.connect(DEST); });
+}
+const expVid = $("#expVid");
+const renderVideo = async () => {
+  if (needSegs()) return;
+  if (!window.MediaRecorder || !el.cv.captureStream) { say("This browser cannot record video from the page. Try Chrome or Edge on a computer.", "err"); return; }
+  const dl = await cap("downloads");
+  if (!dl) { say("This browser blocked the download. Check the site permissions and try again.", "err"); return; }
+  const { total } = layout();
+  expVid.disabled = true; el.edit.disabled = true;
+  try {
+    audioGraph(); await AC.resume();
+    const hgt = Number($("#res").value) || 1080, bps = hgt >= 1080 ? 12000000 : 8000000;
+    el.cv.width = Math.round(hgt * Math.max(W / H, 1)); el.cv.height = Math.round(hgt * Math.max(H / W, 1));
+    const tracks = [...el.cv.captureStream(30).getVideoTracks(), ...DEST.stream.getAudioTracks()];
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(m => MediaRecorder.isTypeSupported(m));
+    const rec = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: bps } : undefined);
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    pause(); seek(0);
+    say("Rendering " + total.toFixed(0) + "s at " + hgt + "p in real time. Keep this tab open.", "busy");
+    rec.start(500);
+    const ended = new Promise(r => { S.onEnd = r; });
+    play();
+    const done = await ended;
+    await new Promise(r => setTimeout(r, 400));
+    rec.stop(); await stopped;
+    const blob = new Blob(chunks, { type: "video/webm" });
+    if (!done) say("Render stopped. Nothing was saved.");
+    else if (!blob.size) { say("The render came out empty. Try again with this tab in front.", "err"); }
+    else await saveVideo(blob);
+  } catch (e) {
+    S.onEnd = null; pause();
+    say("Rendering failed in this browser. You can still export the captions and edit list.", "err");
+  }
+  el.cv.width = W; el.cv.height = H; draw();
+  expVid.disabled = false; el.edit.disabled = false;
+};
+expVid.onclick = renderVideo;
+cap("downloads").then(d => { if (!d) ["#expCap", "#expEdl", "#expVid"].forEach(s => { const b = $(s); b.disabled = true; b.title = "This browser cannot save files"; }); });
+
+/* ---------- thumbnail and channel art ---------- */
+const DEF_MASTER = "Bold, cinematic, high contrast. Make viewers curious without giving away the ending. Short title, one clear subject, warm highlights.";
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const master = $("#master"), chName = $("#chName");
+master.value = store.get("ac-master") || DEF_MASTER; chName.value = store.get("ac-channel") || "";
+master.oninput = () => store.set("ac-master", master.value);
+chName.oninput = () => store.set("ac-channel", chName.value);
+/* ---------- AI settings: provider + AI website login ---------- */
+const sess = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+$("#aiProv").value = store.get("ac-aiprov") || "auto";
+$("#aiModel").value = store.get("ac-aimodel") || "";
+$("#aiBase").value = store.get("ac-aibase") || "";
+$("#aiRemember").checked = store.get("ac-airemember") === "1";
+$("#aiKey").value = ($("#aiRemember").checked ? store.get("ac-aikey") : sess.get("ac-aikey")) || "";
+function showAI() {
+  const c = aiCfg();
+  $("#aiBaseW").hidden = c.provider !== "custom";
+  $("#aiTag").textContent = c.provider === "auto" ? "Server key" : c.provider === "custom" ? (c.base ? "Custom address" : "No address") : c.key ? "Key added" : "No key yet";
+}
+function saveAI() {
+  const c = aiCfg(), rem = $("#aiRemember").checked;
+  store.set("ac-aiprov", c.provider); store.set("ac-aimodel", c.model); store.set("ac-aibase", c.base); store.set("ac-airemember", rem ? "1" : "0");
+  store.set("ac-aikey", rem ? c.key : ""); sess.set("ac-aikey", rem ? "" : c.key);
+  showAI();
+}
+["aiProv", "aiKey", "aiModel", "aiBase", "aiRemember"].forEach(id => $("#" + id).addEventListener(id === "aiProv" || id === "aiRemember" ? "change" : "input", saveAI));
+showAI();
+$("#aiTest").onclick = async e => {
+  const b = e.target, n = $("#aiNote"); b.disabled = true; n.className = "status busy"; n.textContent = "Testing...";
+  try { await SAMPLE.json('Reply with only this JSON: {"ok":true}'); n.className = "status"; n.textContent = "Connected. This AI will write your dialogue, prompts and art ideas."; }
+  catch (err) { n.className = "status err"; n.textContent = "Not connected: " + (AIERR.msg || "unknown error"); }
+  b.disabled = false;
+};
+const AISITES = {
+  flow: ["Google Flow (images, video)", "https://labs.google/flow"], chatgpt: ["ChatGPT", "https://chatgpt.com/"], gemini: ["Gemini", "https://gemini.google.com/app"],
+  claude: ["Claude", "https://claude.ai/new"], grok: ["Grok", "https://grok.com/"], copilot: ["Copilot", "https://copilot.microsoft.com/"],
+  meta: ["Meta AI", "https://www.meta.ai/"], deepseek: ["DeepSeek", "https://chat.deepseek.com/"], kling: ["Kling", "https://klingai.com/"],
+  runway: ["Runway", "https://app.runwayml.com/"], hailuo: ["Hailuo", "https://hailuoai.video/"], higgsfield: ["Higgsfield", "https://higgsfield.ai/"]
+};
+const siteSel = $("#aiSite"), logBox = $("#aiLogged"), HELP = { t: 0, logins: {} };
+siteSel.innerHTML = Object.entries(AISITES).map(([k, v]) => '<option value="' + k + '">' + v[0] + "</option>").join("");
+siteSel.value = store.get("ac-aisite") || "flow";
+if (!AISITES[siteSel.value]) siteSel.value = "flow";
+const helperOn = () => Date.now() - HELP.t < 8000;
+function showSite() {
+  const k = siteSel.value, name = AISITES[k][0], l = HELP.logins[k], on = helperOn();
+  logBox.disabled = on;
+  let t;
+  if (on) {
+    logBox.checked = !!(l && l.ok);
+    const ago = l ? Math.max(1, Math.round((Date.now() - l.t) / 60000)) + " min ago" : "";
+    t = l && l.ok ? "Helper found. You are logged in to " + name + " (seen " + ago + ")."
+      : "Helper found. " + (l ? "You are not logged in to " + name + " yet" : "Open " + name + " once so the helper can check your login") + ". Press a send button: Autocut opens it, you log in there, and the prompt is sent the moment you are logged in.";
+  } else {
+    logBox.checked = store.get("ac-logged-" + k) === "1";
+    t = "Helper not found, so Autocut cannot send for you. Log in to " + name + ", tick the box, then press a send button: Autocut copies the prompt and opens the site for you to paste.";
+  }
+  $("#aiSiteNote").textContent = t;
+  $("#helperTag").textContent = on ? "Detected" : "Not detected";
+}
+siteSel.onchange = () => { store.set("ac-aisite", siteSel.value); showSite(); };
+logBox.onchange = () => { store.set("ac-logged-" + siteSel.value, logBox.checked ? "1" : "0"); };
+window.addEventListener("message", e => {
+  if (e.source !== window || !e.data || e.data.type !== "autocut-helper") return;
+  HELP.t = Date.now(); HELP.logins = e.data.logins || {}; showSite();
+});
+const ping = () => { try { window.postMessage({ type: "autocut-ping" }, location.origin); } catch {} };
+setInterval(() => { ping(); showSite(); }, 3000); ping(); showSite();
+const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+/* Send a prompt to the chosen AI website. The user has to be logged in first: the helper waits for the login and then types and sends it. */
+async function sendToAI(text, say, what) {
+  const k = siteSel.value, [name, url] = AISITES[k], on = helperOn(), l = HELP.logins[k];
+  text = (text || "").trim();
+  if (!text) { say("There is no prompt to send yet.", "err"); return false; }
+  if (!on && !logBox.checked) {
+    window.open(url, "_blank", "noopener");
+    $("#aiPanel").open = true;
+    say("Log in to " + name + " first. It is opening now. Then tick \"I am logged in\" in AI settings and press this button again. Nothing was sent.", "err");
+    return false;
+  }
+  window.open(on ? url + "#autocut=" + b64({ v: 2, id: Date.now().toString(36), site: k, p: text, ar: $("#shape").value === "tall" ? "9:16" : "16:9" }) : url, "_blank", "noopener");
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  say(on ? (l && l.ok ? "Opening " + name + ". The helper sends " + what + " for you. Watch the badge in that tab." : "Log in to " + name + " in the new tab. The helper sends " + what + " the moment you are logged in.")
+    : (ok ? what[0].toUpperCase() + what.slice(1) + " copied. " : "Copy the prompt yourself. ") + "Paste it into " + name + " and press Enter.");
+  return true;
+}
+let artRun = 0;
+function grab(clip, t) {
+  if (!clip || !clip.url) return Promise.resolve(null);
+  return new Promise(res => {
+    const v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    const timer = setTimeout(() => res(null), 8000);
+    v.onloadeddata = () => { v.currentTime = clamp(t, 0.05, Math.max(0.05, clip.dur - 0.1)); };
+    v.onseeked = () => { clearTimeout(timer); res(v); };
+    v.onerror = () => { clearTimeout(timer); res(null); };
+    v.src = clip.url;
+  });
+}
+function paint(id, frame, hue, title, sub, color) {
+  const c = $("#" + id), g = c.getContext("2d"), w = c.width, h = c.height;
+  const bg = g.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, "hsl(" + hue + " 55% 32%)"); bg.addColorStop(1, "hsl(" + ((hue + 50) % 360) + " 60% 10%)");
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (frame) {
+    const k = Math.max(w / frame.videoWidth, h / frame.videoHeight), fw = frame.videoWidth * k, fh = frame.videoHeight * k;
+    g.drawImage(frame, (w - fw) / 2, (h - fh) / 2, fw, fh);
+  }
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.85)";
+  const text = (str, y, size, maxW, fill) => {
+    do { g.font = "700 " + size + "px 'Space Grotesk', system-ui, sans-serif"; } while (g.measureText(str).width > maxW && (size -= 4) > 24);
+    g.lineWidth = size / 7; g.strokeText(str, w / 2, y, maxW); g.fillStyle = fill; g.fillText(str, w / 2, y, maxW);
+  };
+  if (id === "aThumb") {
+    const words = title.toUpperCase().split(/\s+/), half = Math.ceil(words.length / 2);
+    const rows = [words.slice(0, half).join(" "), words.slice(half).join(" ")].filter(Boolean);
+    rows.forEach((r, i) => text(r, h - 90 - (rows.length - 1 - i) * 140, 140, w * 0.92, i ? color : "#fff"));
+  } else if (id === "aPfp") {
+    const ini = sub.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join("").toUpperCase() || "A";
+    g.strokeStyle = color; g.lineWidth = 36; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 18, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = "rgba(0,0,0,.85)"; text(ini, h * 0.76, 190, w * 0.6, "#fff");
+  } else {
+    g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(0, 0, w, h);
+    text(sub, h / 2 - 55, 150, 1500, "#fff"); text(title, h / 2 + 105, 72, 1500, color);
+  }
+}
+async function makeArt(useAI) {
+  const run = ++artRun, note = m => { if (run === artRun) $("#artStatus").textContent = m; };
+  if (!S.clips.length) { note("Add at least one clip first."); return; }
+  const lines = parseDialogue(el.script.value), name = chName.value.trim() || "My Channel";
+  const first = S.clips[0];
+  let p = {}, ai = false;
+  if (useAI) {
+    note("Designing your thumbnail and channel art...");
+    try {
+      p = await SAMPLE.json("Design a video thumbnail, channel profile picture and channel banner.\nMaster prompt from the creator: " + master.value +
+        "\nChannel: " + name + "\nClips:\n" + S.clips.map(c => "- id " + c.id + ", " + c.dur.toFixed(1) + "s: " + c.note).join("\n") +
+        "\nDialogue:\n" + lines.map(l => l.speaker + ": " + l.text).join("\n") +
+        '\nReply with only JSON: {"title":"max 6 words","tagline":"max 8 words","color":"#rrggbb bright accent","clip":"best clip id","time":seconds inside it,"thumbnailPrompt":"...","profilePrompt":"...","bannerPrompt":"..."}. The three prompts are detailed image generator prompts following the master prompt.') || {};
+      ai = true;
+    } catch { p = {}; }
+  }
+  const clip = S.clips.find(c => c.id === p.clip) || first;
+  if (!clip || run !== artRun) return;
+  const line = lines.length ? lines[lines.length - 1].text : clip.note;
+  const title = String(p.title || line.split(/\s+/).slice(0, 6).join(" "));
+  const tag = String(p.tagline || "New stories every week");
+  const color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#ffd23f";
+  const frame = await grab(clip, Number(p.time) || clip.dur / 2);
+  await document.fonts.ready;
+  if (run !== artRun) return;
+  paint("aThumb", frame, clip.hue, title, name, color);
+  paint("aPfp", frame, clip.hue, title, name, color);
+  paint("aBan", frame, clip.hue, tag, name, color);
+  const style = master.value.trim();
+  $("#artPrompts").value =
+    "THUMBNAIL (16:9)\n" + (p.thumbnailPrompt || style + " Video thumbnail for the scene: " + clip.note + '. Large title text "' + title + '".') +
+    "\n\nPROFILE PICTURE (1:1)\n" + (p.profilePrompt || style + " Profile picture for the channel " + name + ", one centered subject, readable when small.") +
+    "\n\nBANNER (16:9, keep text in the center)\n" + (p.bannerPrompt || style + ' Channel banner with "' + name + '" and "' + tag + '" in the center.');
+  note(ai ? "Art ready." : useAI ? "The AI was not reachable (" + (AIERR.msg || "unknown") + "), so the built-in design was used. Open AI settings to add a key." : "Draft art ready. Press the button for an AI design.");
+}
+$("#artSend").onclick = async () => {
+  const say = m => { $("#artStatus").textContent = m; };
+  if (!$("#artPrompts").value) await makeArt(false);
+  sendToAI(master.value.trim() + "\n\nCreate these three images, one after the other:\n\n" + $("#artPrompts").value, say, "the master prompt and the three art prompts");
+};
+$("#artBtn").onclick = async e => { e.target.disabled = true; try { await makeArt(true); } finally { e.target.disabled = false; } };
+document.querySelectorAll("[data-art]").forEach(b => b.onclick = () => {
+  if (!$("#artPrompts").value) { say("Create the art first.", "err"); return; }
+  const names = { aThumb: "thumbnail.png", aPfp: "profile-picture.png", aBan: "banner.png" };
+  $("#" + b.dataset.art).toBlob(blob => save(names[b.dataset.art], blob), "image/png");
+});
+
+/* ---------- copy and paste prompts ---------- */
+function fillPrompts() {
+  const v = (id, blank) => $(id).value.trim() || blank;
+  const title = v("#pTitle", "[TITLE]"), name = v("#pName", "[CHANNEL NAME]"), topic = v("#pTopic", "[TOPIC]");
+  $("#pThumb").value = "Create a YouTube video thumbnail, 16:9 (1280x720).\nVideo title: " + title +
+    "\n\nDesign it from the title: choose the scene, character, emotion and colors that fit the story. Cinematic and high contrast, one clear main subject with an expressive face, warm highlights, simple background. Add large bold text of no more than 5 words taken from or based on the title, spelled correctly and readable on a phone. Make viewers curious without giving away the ending. No logos or watermarks.";
+  $("#pPfp").value = "Create a channel profile picture, square 1:1.\nChannel name: " + name + "\nChannel topic: " + topic +
+    "\n\nOne centered subject or simple emblem that fits the topic, bold colors, high contrast, clean background. It must be clear when very small and cropped into a circle, so keep everything important in the middle. No small text, no watermarks.";
+  $("#pBan").value = "Create a YouTube channel banner, 16:9 (2560x1440).\nChannel name: " + name + "\nChannel topic: " + topic +
+    "\n\nCinematic background that fits the topic. Put the channel name and a short tagline in the exact center, inside an area about 60% of the width and 29% of the height, because the edges get cropped on phones and computers. Spell all text correctly. No watermarks.";
+}
+["pTitle", "pName", "pTopic"].forEach(id => {
+  const f = $("#" + id);
+  f.value = store.get("ac-" + id) || "";
+  f.oninput = () => { store.set("ac-" + id, f.value); fillPrompts(); };
+});
+fillPrompts();
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  const box = $("#" + b.dataset.copy);
+  let ok = false;
+  try { await navigator.clipboard.writeText(box.value); ok = true; }
+  catch { box.select(); ok = document.execCommand("copy"); }
+  $("#copyStatus").textContent = ok ? "Copied. Paste it into your AI." : "Could not copy. Select the text and copy it yourself.";
+});
+
+/* ---------- niche video prompt ---------- */
+const NICHE = {
+  "AI Drama": "Photorealistic live-action cinema with real faces, skin and places. Characters talk to each other. Before writing, ask me in one message for the lead and villain genders, the story arc and the setting.",
+  "Roblox Town Story": "Roblox-style blocky 3D avatars in bright pastel rooms and towns, told by a narrator or short dialogue. Characters have rounded-square heads with tiny simple painted faces (dot or line eyes, strong cartoon expressions), chunky molded plastic hair, boxy torsos, rectangular arms and legs, striped or solid shirts and pants, glossy smooth plastic materials and soft even lighting. A bold white rounded-font name tag floats above each speaking character. Sets are clean and low-poly with wood floors, banners, bunting and simple props. Vertical 9:16 framing. Original characters, no game logos or UI.",
+  "What-If Animated Story": "Flat 2D cutout characters (white round faces, thick dark outlines, thin black limbs) in a stylized 3D world. Clips are silent, with no speech, music or text. Write the narrator script separately.",
+  "3D Stickman Story": "3D stylized indie game animation with a toon shader and thin dark outlines, peg-doll characters with large spherical heads, molded 3D hair, thin black noodle arms and legs, flat white eyes with black pupils, low-poly sets, no noses, no on-screen text. A looping plot-twist story: the last line flows into the first, and each clip starts from the last frame of the one before.",
+  "Horror Folklore": "A flat 2D cartoon horror short about a monster legend: first-person witness, one clear monster rule, a threat-level card, then a piece-by-piece monster reveal. Not gory."
+};
+function videoPrompt() {
+  const pick = $("#nNiche").value, niche = pick === "custom" ? ($("#nOwn").value.trim() || "[YOUR NICHE]") : pick;
+  const n = clamp(Math.round(Number($("#nClips").value) || 6), 1, 9), tall = $("#shape").value === "tall", lang = $("#nLang").value;
+  return "You are a short video writer and director.\nNiche: " + niche + (pick === "AI Drama" ? "\nGenre: " + $("#nGenre").value : "") + "\nLanguage: " + lang +
+    "\nStyle and rules: " + (NICHE[pick] || "fit the niche") + rbExtra() + "\nFormat: " + (tall ? "vertical 9:16 for Reels, subject centered in the safe zone" : "horizontal 16:9") + ", " + n + " clips of " + plat()[2] + " seconds each, made in " + plat()[0] + "." + assetText() + "\n\n" +
+    "First offer 10 original titles and wait for my pick. Then give me:\n1. NANO BANANA IMAGE PROMPTS: one per character (full body, front view, plain background), one per scene (the location with no people) and one per important item (alone, plain background). Give each a short name.\n2. DIALOGUE: one line per row as SPEAKER: line. Use NARRATOR for narration. About " + Math.round(plat()[2] * 2.2) + " words or fewer per clip. No other text in this section.\n3. VIDEO PROMPTS numbered 01 to 0" + n + ". Each stands alone and repeats the style, character descriptions and setting, with one main action and a camera shot. Start each with ATTACH: and the names of the reference images to use.\n4. " +
+    (lang === "English" ? "" : "An English translation of the dialogue for captions.\n5. ") + "A thumbnail prompt, a short description and 5 hashtags.\nThe first 3 seconds must hook the viewer.";
+}
+const PLATS = [
+  ["Google Flow (Veo 3.1 Lite)", "https://labs.google/flow", 8, 50, 10, "Recommended free option"],
+  ["Google Flow (Omni Flash)", "https://labs.google/flow", 10, 50, 30, "Free daily credits"],
+  ["Kling", "https://klingai.com", 10, "", "", "Free and paid"],
+  ["Runway", "https://runwayml.com", 10, 125, 120, "Free credits are one time only"],
+  ["Hailuo", "https://hailuoai.video", 10, "", "", "Free trial and paid"],
+  ["Higgsfield", "https://higgsfield.ai", 10, "", "", "Mainly subscription"]
+];
+const plat = () => PLATS[$("#nPlat").value] || PLATS[0];
+function countCredits() {
+  const have = $("#nCred").value, cost = Number($("#nCost").value), need = clamp(Math.round(Number($("#nClips").value) || 6), 1, 9);
+  if (have === "" || !(cost > 0)) { $("#credNote").textContent = "Enter your credits and the cost per clip to see how many clips you can make."; return; }
+  const can = Math.floor(Number(have) / cost);
+  $("#credNote").textContent = "You can make " + can + " clip" + (can === 1 ? "" : "s") + ". This video needs " + need + " (" + need * cost + " credits)" + (can >= need ? ", so you have enough." : ", so you are " + (need * cost - Number(have)) + " credits short.");
+}
+["nCred", "nCost", "nClips"].forEach(id => $("#" + id).addEventListener("input", countCredits));
+function showPlat() {
+  const [name, url, sec, free, cost, tag] = plat();
+  $("#nCred").value = free; $("#nCost").value = cost; countCredits();
+  $("#platNote").textContent = tag + ". Prompts will be written for " + sec + " second clips. Credit amounts can change, so check your account.";
+  $("#platLink").href = url; $("#platLink").textContent = "Open " + name;
+}
+$("#nPlat").innerHTML = PLATS.map((p, i) => '<option value="' + i + '">' + p[0] + (i ? "" : " - recommended, free") + "</option>").join("");
+try { $("#nPlat").value = localStorage.getItem("ac-plat2") || "0"; } catch {}
+$("#nPlat").onchange = () => { try { localStorage.setItem("ac-plat2", $("#nPlat").value); } catch {} showPlat(); };
+showPlat();
+const genreState = () => { $("#nGenre").disabled = $("#nNiche").value !== "AI Drama"; };
+$("#nNiche").onchange = genreState; genreState();
+function setShape() {
+  pause();
+  const tall = $("#shape").value === "tall";
+  W = tall ? 720 : 1280; H = tall ? 1280 : 720;
+  el.cv.width = W; el.cv.height = H;
+  const stage = el.cv.parentElement;
+  stage.style.aspectRatio = tall ? "9/16" : "16/9"; stage.style.maxWidth = tall ? "360px" : "100%"; stage.style.margin = "0 auto";
+  draw();
+}
+$("#shape").onchange = setShape;
+setShape();
+$("#nSend").onclick = () => sendToAI(videoPrompt(), m => { $("#nStatus").textContent = m; }, "the video prompt");
+$("#nCopy").onclick = async () => {
+  const text = videoPrompt();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); }
+  $("#nStatus").textContent = ok ? "Copied. Paste it into your AI, make the clips, then drop them here." : "Your browser blocked copying. Allow clipboard access and try again.";
+};
+
+/* ---------- auto prompts ---------- */
+const BEATS = ["Hook: the most shocking moment first", "Setup: show who they are and what they want", "A problem appears", "It gets worse", "A secret comes out", "They make a risky choice", "Confrontation", "Twist", "Ending that makes viewers want more"];
+const words = id => $(id).value.split(",").map(x => x.trim()).filter(Boolean);
+function assetText() {
+  return [["Characters", "#cChars"], ["Scenes", "#cScene"], ["Items", "#cItems"]].map(([k, id]) => words(id).length ? "\n" + k + " to use: " + words(id).join(", ") : "").join("");
+}
+function basicImages(style, idea) {
+  const rb = $("#nNiche").value === "Roblox Town Story", own = words("#cChars").length > 0, end = rb ? " No watermark, no logos." : " No text, no watermark.";
+  const make = (type, list, fallback, text) => (list.length ? list : [fallback]).map(name => ({ type, name, prompt: text(name) + " Style: " + style + " Story: " + idea + "." + end }));
+  const tag = n => ' A bold white rounded-font name tag reading "' + n.toUpperCase() + '" floats just above the head on a dark rounded pill.';
+  return [
+    ...make("character", words("#cChars"), "Main character", n => rb
+      ? "Character reference of " + n + ": Roblox-style blocky 3D avatar, full body, front view, neutral standing pose. Rounded-square head with a tiny simple painted face, chunky layered molded plastic hair, boxy torso with a striped shirt, rectangular arms and legs, solid-colour pants, simple shoes, glossy smooth plastic toy look. " + (n === (words("#cChars")[0] || "Main character") ? ($("#frLook").value.trim() ? "Look: " + $("#frLook").value.trim() + ". Keep this exact look in every picture." : "Invent a random original main character: choose the hair style and colour, shirt colour and pattern, pants colour, shoes and one accessory at random, so it looks different every time. Once generated, this picture becomes the fixed reference.") : "Give this character its own hair, shirt and pants colours.") + tag(n) + " Plain light pastel background."
+      : "Character reference of " + n + ": full body, front view, neutral pose, clear face and outfit, plain light background."),
+    ...make("scene", words("#cScene"), "Main location", n => rb
+      ? "Scene reference of " + n + ": bright blocky Roblox-style 3D location, smooth glossy plastic surfaces, wood floor, pastel walls, party banner and bunting, soft even lighting, no characters."
+      : "Scene reference of " + n + ": wide view of the location, no people."),
+    ...make("item", words("#cItems"), "Key item", n => rb
+      ? "Item reference of " + n + ": blocky Roblox-style 3D object, glossy plastic, alone and centered, plain light pastel background."
+      : "Item reference of " + n + ": the object alone, centered, plain light background.")
+  ];
+}
+function basicPrompts(n) {
+  const pick = $("#nNiche").value, niche = pick === "custom" ? ($("#nOwn").value.trim() || "short story") : pick;
+  const idea = $("#nIdea").value.trim() || "an original " + (pick === "AI Drama" ? $("#nGenre").value + " " : "") + niche + " story";
+  const style = (NICHE[pick] || niche).replace(/ Before writing.*$/, "");
+  const images = basicImages(style, idea), names = images.map(x => x.name);
+  return { images, title: $("#nIdea").value.trim() || niche, clips: Array.from({ length: n }, (_, i) => {
+    const beat = i === 0 && rbHook() ? "Hook in the first second: " + rbHook() : i === n - 1 && n > 1 ? lastBeat() : BEATS[i];
+    return { dialogue: [], uses: names, prompt: ($("#shape").value === "tall" ? "Vertical 9:16. " : "Horizontal 16:9. ") + style + " Story: " + idea + ". " + rbEp() + "Clip " + (i + 1) + " of " + n + ". " + beat + ". Same characters and setting in every clip. One clear action, one camera move. " + ($("#nNiche").value === "Roblox Town Story" ? "Keep the floating name tags and set signs readable, no other on-screen text." : "No on-screen text.") + " Keep the look of the attached images: " + names.join(", ") + "." };
+  }) };
+}
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+  catch { btn.textContent = "Select the text and copy it"; }
+}
+function imageCards(list) {
+  if (!Array.isArray(list) || !list.length) return "";
+  return '<p class="meta">Step 1: make these pictures with Nano Banana. Step 2: attach them to the matching clip prompt.</p><div class="fields">' + list.map(x =>
+    '<div class="col"><label class="f">' + esc(x.type || "image") + ": " + esc(x.name || "") + '<textarea readonly style="min-height:110px">' + esc(x.prompt || "") + '</textarea></label><button class="btn sm" type="button">Copy picture prompt</button></div>').join("") + "</div>";
+}
+function showPrompts(d) {
+  S.plan = d;
+  const box = $("#nOut");
+  box.hidden = false;
+  box.innerHTML = '<div class="phead"><h2>' + esc(d.title || "Clip prompts") + '</h2></div>' +
+    '<div class="row" style="margin-bottom:12px"><button class="btn primary gen" id="genAll" type="button">Make all clips with AI video</button><button class="btn gen" id="genStop" type="button" hidden>Stop</button><span class="status" id="genNote" role="status" style="margin:0"></span></div>' + imageCards(d.images) + '<div class="fields">' + d.clips.map((c, i) =>
+    '<div class="col"><label class="f">Clip ' + pad(i + 1) + (Array.isArray(c.uses) && c.uses.length ? " - attach: " + esc(c.uses.join(", ")) : "") + '<textarea readonly style="min-height:130px">' + esc(c.prompt || "") + '</textarea></label><div class="row"><button class="btn sm" type="button">Copy clip ' + pad(i + 1) + '</button><button class="btn sm primary gen" data-gen="' + i + '" type="button">Make clip with AI</button></div></div>').join("") +
+    "</div>" + (d.extra ? '<p class="meta" style="white-space:pre-wrap">' + esc(d.extra) + "</p>" : "");
+  box.querySelectorAll("button:not(.gen)").forEach(b => b.onclick = () => copyText(b.closest(".col").querySelector("textarea").value, b));
+  wireGen(box);
+}
+$("#nAuto").onclick = async e => {
+  const btn = e.target, note = m => { $("#nStatus").textContent = m; };
+  const n = clamp(Math.round(Number($("#nClips").value) || 6), 1, 9), idea = $("#nIdea").value.trim();
+  btn.disabled = true; note("Writing your script and clip prompts...");
+  try {
+    const base = videoPrompt().split("\n\nFirst offer")[0].replace(/ Before writing[^\n]*/, " Choose the characters, arc and setting yourself.");
+    const d = await SAMPLE.json(base + "\nStory idea: " + (idea || "your choice") +
+      '\nReply with only JSON: {"title":"...","images":[{"type":"character|scene|item","name":"...","prompt":"Nano Banana image prompt"}],"clips":[{"uses":["image names"],"dialogue":["SPEAKER: line"],"prompt":"..."}],"extra":"thumbnail prompt, description and 5 hashtags"}. Exactly ' + n + " clips. Each prompt stands alone, repeats the style, character descriptions and setting, and includes the spoken line unless the niche is silent.");
+    if (!d || !Array.isArray(d.clips) || !d.clips.length) throw new Error("no clips");
+    showPrompts(d);
+    $("#pTitle").value = d.title || ""; store.set("ac-pTitle", $("#pTitle").value); fillPrompts();
+    const lines = d.clips.flatMap(c => Array.isArray(c.dialogue) ? c.dialogue : []).join("\n");
+    const cur = el.script.value.trim(), free = !cur || cur === EX_TEXT;
+    if (free && lines) { el.script.value = lines; updateScriptMeta(); }
+    note("Done. Copy each clip prompt into " + plat()[0] + "." + (free && lines ? " The dialogue box is filled in." : ""));
+  } catch {
+    showPrompts(basicPrompts(n));
+    note("The AI was not reachable (" + (AIERR.msg || "unknown") + "), so these are the built-in prompts. Open AI settings at the top to add a key for any AI.");
+  } finally { btn.disabled = false; }
+};
+
+/* ---------- Roblox Town Story planner ---------- */
+function rbOn() { return $("#nNiche").value === "Roblox Town Story"; }
+function rbHook() { return rbOn() ? $("#rbHook").value.trim() : ""; }
+function rbEps() { return clamp(Math.round(Number($("#nEps").value) || 1), 1, 30); }
+function rbEpNo() { return clamp(Math.round(Number($("#nEpNo").value) || 1), 1, rbEps()); }
+function rbEp() { return rbOn() && rbEps() > 1 ? "Episode " + rbEpNo() + " of " + rbEps() + ". " : ""; }
+function lastBeat() { return rbOn() && rbEpNo() < rbEps() ? "Cliffhanger: end on an unanswered question so viewers want episode " + (rbEpNo() + 1) : BEATS[BEATS.length - 1]; }
+function rbExtra() {
+  if (!rbOn()) return "";
+  return (rbEps() > 1 ? "\nSeries: " + rbEps() + " episodes. Write episode " + rbEpNo() + (rbEpNo() < rbEps() ? " and end on a cliffhanger." : " as the finale.") : "") +
+    (rbHook() ? "\nHook in the first second of the video: " + rbHook() : "");
+}
+const RBX = { sel: -1, use: 0, stories: [
+  { t: "The Surprise Party Mix-Up", l: "The whole town plans a surprise 18th birthday party, but a banner mix-up means they are celebrating the wrong person.", h: ["A giant banner says HAPPY 18TH over the wrong name.", "Everyone yells SURPRISE at an empty room.", "A cake slides off the table in slow motion."] },
+  { t: "The Monster in the Bakery", l: "Strange noises scare the town every night. The monster turns out to be a lost kid hiding in the bakery.", h: ["A tiny shadow with huge eyes moves behind the bakery window.", "A loaf of bread vanishes while the baker is looking right at it.", "Everyone screams MONSTER at the same time."] },
+  { t: "Test Day Panic", l: "Maya has the biggest test in town today, but her camera friend keeps filming every mistake.", h: ["Maya's pencil snaps and the whole class gasps.", "A camera robot whispers: I got that on tape.", "The clock on the wall says 10 seconds left."] },
+  { t: "The Mayor's Missing Hat", l: "The mayor's top hat vanishes an hour before the big speech, and kid detectives must find it.", h: ["The mayor's head is bare and he shouts THIEF.", "A tiny top hat rolls down the street by itself.", "Footprints lead straight to the best friend's house."] },
+  { t: "Friend Swap Week", l: "Two best friends swap lives for a week and find out what the other one has been hiding.", h: ["Two friends swap hoodies and the whole town goes silent.", "A locked diary falls out of a backpack.", "I have a secret about you, says the new friend."] }
+] };
+function renderRb() {
+  $("#rbStories").innerHTML = RBX.stories.map((s, i) => '<button class="fcard' + (i === RBX.sel ? " cur" : "") + '" data-s="' + i + '" type="button" style="text-align:left;cursor:pointer"><b>' + (i + 1) + ". " + esc(s.t) + '</b><span class="meta" style="margin:0">' + esc(s.l) + "</span></button>").join("");
+  const s = RBX.stories[RBX.sel], cur = $("#rbHook").value.trim();
+  $("#rbHooks").innerHTML = s ? s.h.map((h, j) => '<button class="btn sm' + (h === cur ? " primary" : "") + '" data-h="' + j + '" type="button">' + esc(h) + "</button>").join("") : "";
+}
+function rbPlan() {
+  const have = $("#nCred").value, cost = Number($("#nCost").value), sec = plat()[2], eps = rbEps();
+  let t, use = 0;
+  if (have === "" || !(cost > 0)) t = "Enter your credits and the credits per clip above, and I will work out your minutes.";
+  else {
+    const clips = Math.floor(Number(have) / cost), per = Math.floor(clips / eps); use = Math.min(per, 9);
+    t = "Your " + have + " credits make " + clips + " clips of " + sec + "s, about " + (clips * sec / 60).toFixed(1) + " minutes in total. " +
+      (per ? "Split into " + eps + " episode" + (eps === 1 ? "" : "s") + ": " + use + " clip" + (use === 1 ? "" : "s") + " each, about " + use * sec + " seconds per episode" + (per > 9 ? " (capped at 9 clips, so some credits are left over)." : ".")
+        : "That is not enough for one clip per episode. Choose fewer episodes or add credits.");
+  }
+  RBX.use = use; $("#rbPlan").textContent = t;
+}
+function rbShow() { $("#rbBox").hidden = !rbOn(); if (rbOn()) { renderRb(); rbPlan(); } }
+$("#rbStories").addEventListener("click", e => {
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  RBX.sel = +b.dataset.s; const s = RBX.stories[RBX.sel];
+  $("#nIdea").value = s.t + ": " + s.l; $("#rbHook").value = s.h[0] || "";
+  renderRb(); autoPrompts();
+});
+$("#rbHooks").addEventListener("click", e => {
+  const b = e.target.closest("[data-h]"); if (!b) return;
+  $("#rbHook").value = RBX.stories[RBX.sel].h[+b.dataset.h]; renderRb(); autoPrompts();
+});
+["rbHook", "nEps", "nEpNo"].forEach(id => $("#" + id).addEventListener("input", () => { if (id !== "rbHook") rbPlan(); autoPrompts(); }));
+["nCred", "nCost", "nEps"].forEach(id => $("#" + id).addEventListener("input", rbPlan));
+$("#nPlat").addEventListener("change", rbPlan);
+$("#nNiche").addEventListener("change", rbShow);
+$("#rbUse").onclick = () => {
+  rbPlan();
+  if (!RBX.use) { $("#rbStatus").textContent = "Not enough credits for that many episodes."; return; }
+  $("#nClips").value = RBX.use; $("#nClips").dispatchEvent(new Event("input", { bubbles: true }));
+  $("#rbStatus").textContent = "Set to " + RBX.use + " clips per episode. The prompts below are updated.";
+};
+RBX.seen = new Set(RBX.stories.map(x => x.t));
+const RB_NAMES = ["Maya", "Kai", "Leo", "Zoe", "Nico", "Ruby", "Finn", "Ivy", "Max", "Luna", "Theo", "Mia"];
+const RB_PLACES = ["bakery", "school", "park", "pizza shop", "library", "town hall", "rooftop", "playground", "train station", "pet shop", "arcade", "museum", "treehouse", "ice cream shop"];
+const RB_ITEMS = ["golden key", "glowing egg", "talking mailbox", "old map", "tiny robot", "giant cookie", "magic camera", "blue umbrella", "silver whistle", "mystery box"];
+const RB_TPL = [
+  { t: "The Secret in the {p}", l: "{A} finds a hidden {I} inside the {P}, but {B} wants it back before sunset.", h: ["{A} opens a door that was never there before.", "A glowing {I} blinks in the dark.", "{B} whispers: you were not supposed to find that."] },
+  { t: "{A} Breaks the Big Rule", l: "{A} breaks the one rule nobody may break at the {P}, and the whole town votes on what happens next.", h: ["A siren rings and everyone points at {A}.", "The sign says NO ENTRY. {A} walks in anyway.", "The mayor bangs a gavel: guilty or not guilty?"] },
+  { t: "The Great {i} Mystery", l: "The {I} vanishes from the {P}, and {A} and {B} have one hour to find it.", h: ["The empty shelf where the {I} used to be.", "{B} screams: it is gone!", "A clock starts counting down from 60 minutes."] },
+  { t: "{A}'s Worst Day Ever", l: "Everything goes wrong for {A} at the {P}, until an unexpected helper turns the day around.", h: ["{A} trips and everything in the {P} falls down.", "The lights go out and {A} hears a giggle.", "{A} sighs: it cannot get worse. Then it rains inside."] },
+  { t: "Two Best Friends, One Secret", l: "{A} finds out that best friend {B} has been hiding something at the {P}.", h: ["{A} sees {B} sneaking out of the {P} at midnight.", "A locked box with {B}'s name on it.", "{B} says: please do not tell anyone."] },
+  { t: "The New Kid and the {i}", l: "A new kid arrives in town with a strange {I}, and nothing at the {P} is ever the same.", h: ["A stranger steps off the train holding a glowing {I}.", "Everyone stares at the new kid.", "The {I} starts to hum when {A} walks by."] },
+  { t: "Do Not Touch the {i}", l: "{A} is told never to touch the {I}. {B} dares them to do it anyway.", h: ["A big sign: DO NOT TOUCH.", "{B} grins: I double dare you.", "{A}'s finger is one inch from the {I}."] },
+  { t: "The Monster at the {p}", l: "Strange noises scare the town at night, and the monster at the {P} turns out to be someone very unexpected.", h: ["A huge shadow moves across the {P} wall.", "Everyone screams MONSTER at the same time.", "{A} hears a growl behind the door."] },
+  { t: "Race to the {p}", l: "{A} and {B} race across town to reach the {P} first, and the winner gets something nobody expects.", h: ["Three, two, one... {A} and {B} burst off the line.", "{B}'s shoe flies off in slow motion.", "The finish ribbon at the {P} is already cut."] },
+  { t: "The Surprise Nobody Planned", l: "The town throws a surprise party at the {P}, but {A} shows up early and ruins everything.", h: ["Everyone hides behind the sofa when the door opens.", "{A} walks in and asks: why is it so quiet?", "A balloon pops and {A} jumps."] },
+  { t: "The Lost {i} Delivery", l: "{A} must deliver the {I} to the {P} before the bell rings, but {B} keeps getting in the way.", h: ["{A} runs with the {I} and the bell starts ringing.", "{B} jumps out and shouts: stop right there!", "The {I} slips out of {A}'s hands."] },
+  { t: "The Talent Show Disaster", l: "{A} and {B} sign up for the talent show at the {P}, and everything that can go wrong does.", h: ["The curtain opens and the stage is empty.", "{A} forgets every word in front of the whole town.", "A spotlight swings and lands on {B}."] },
+  { t: "Who Took the Cookies?", l: "Someone ate every cookie at the {P}, and {A} is suspect number one.", h: ["An empty plate and a trail of crumbs.", "Everyone turns to look at {A}.", "{A} says: I can explain."] },
+  { t: "{A} Gets Locked in the {p}", l: "{A} is locked inside the {P} overnight and finds out what happens there after dark.", h: ["The door clicks shut and the lights go out.", "{A} hears footsteps, but {A} is alone.", "A tiny light moves in the corner of the {P}."] }
+];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const titleCase = x => x.replace(/\b\w/g, c => c.toUpperCase());
+function rbLocal() {
+  let out = [];
+  for (let tries = 0; tries < 12; tries++) {
+    out = RB_TPL.slice().sort(() => Math.random() - 0.5).slice(0, 5).map(tp => {
+      const A = pickOne(RB_NAMES); let B = pickOne(RB_NAMES); while (B === A) B = pickOne(RB_NAMES);
+      const P = pickOne(RB_PLACES), I = pickOne(RB_ITEMS);
+      const f = x => x.replace(/\{A\}/g, A).replace(/\{B\}/g, B).replace(/\{P\}/g, P).replace(/\{p\}/g, titleCase(P)).replace(/\{I\}/g, I).replace(/\{i\}/g, titleCase(I));
+      return { t: f(tp.t), l: f(tp.l), h: tp.h.map(f) };
+    });
+    if (!out.some(x => RBX.seen.has(x.t))) break;
+  }
+  return out;
+}
+$("#rbAI").onclick = () => {
+  const list = rbLocal();
+  list.forEach(x => RBX.seen.add(x.t));
+  RBX.stories = list; RBX.sel = -1; renderRb();
+  $("#rbStatus").textContent = "Here are 5 new stories. Press the button again for more.";
+};
+rbShow();
+
+/* ---------- frame to video (hand-off to Google Flow) ---------- */
+const FR = { slots: [] };
+const isDone = s => !!s.clipId && S.clips.some(c => c.id === s.clipId);
+const frSay = (m, k) => { const e = $("#frStatus"); e.textContent = m; e.className = "status" + (k ? " " + k : ""); };
+function toFrame(src, w, h) {
+  return new Promise(res => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const g = c.getContext("2d"), sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight, k = Math.max(w / sw, h / sh);
+    g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+    g.drawImage(src, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k);
+    c.toBlob(res, "image/png");
+  });
+}
+function setFrame(i, blob) {
+  const s = FR.slots[i]; if (!s || !blob) return;
+  if (s.frame) URL.revokeObjectURL(s.frame.url);
+  s.frame = { blob, url: URL.createObjectURL(blob) };
+}
+function syncSlots() {
+  const list = S.plan && S.plan.clips ? S.plan.clips : [];
+  while (FR.slots.length > list.length) { const s = FR.slots.pop(); if (s.frame) URL.revokeObjectURL(s.frame.url); }
+  list.forEach((c, i) => {
+    const s = FR.slots[i] || (FR.slots[i] = { prompt: "", edited: false, frame: null, clipId: null, busy: false });
+    if (!s.edited) s.prompt = c.prompt || "";
+  });
+}
+function renderFrames() {
+  syncSlots();
+  const tall = $("#shape").value === "tall", total = FR.slots.length, n = FR.slots.filter(isDone).length, cur = FR.slots.findIndex(s => !isDone(s));
+  $("#frCount").textContent = n + " / " + total + " clips";
+  $("#frBar").style.width = (total ? n / total * 100 : 0) + "%";
+  $("#frList").innerHTML = FR.slots.map((s, i) => {
+    const d = isDone(s), b = (act, t, cls) => '<button class="btn ' + (cls || "sm") + '" data-act="' + act + '" data-i="' + i + '" type="button">' + t + "</button>";
+    return '<div class="fcard' + (d ? " ok" : i === cur ? " cur" : "") + '"><div class="row sp"><b>Clip ' + pad(i + 1) + '</b><span class="tag">' + (d ? "clip added" : i === cur ? "up next" : "waiting") + "</span></div>" +
+      '<div class="fimg" style="' + (tall ? "height:250px;aspect-ratio:9/16" : "width:100%;aspect-ratio:16/9") + '">' +
+      (s.busy ? '<span class="gen">Creating frame...</span>' : s.frame ? '<img alt="Start frame ' + (i + 1) + '" src="' + s.frame.url + '">' : "<span>No start frame yet</span>") + "</div>" +
+      '<div class="row">' + b("img", "Upload frame") + (i ? b("last", "Last frame of clip " + pad(i)) : "") + "</div>" +
+      '<textarea data-p="' + i + '" style="min-height:110px" aria-label="Prompt for clip ' + (i + 1) + '">' + esc(s.prompt) + "</textarea>" + (refUse(i) ? '<p class="meta" style="margin:0">References for this clip: ' + esc(refUse(i)) + "</p>" : "") +
+      '<div class="row">' + b("send", "Next: send to Google Flow", "primary") + b("vid", d ? "Replace clip" : "Add finished clip") + "</div></div>";
+  }).join("") || '<p class="hint">Open Create from niche first so there are clip prompts.</p>';
+  renderRefs();
+}
+async function lastFrame(i) {
+  const prev = FR.slots[i - 1], c = prev && S.clips.find(x => x.id === prev.clipId);
+  if (!c || !c.url) { frSay("Add finished clip " + pad(i) + " first. Its last frame then becomes the start frame of clip " + pad(i + 1) + ".", "err"); return; }
+  FR.slots[i].busy = true; renderFrames();
+  const v = await grab(c, c.dur - 0.1);
+  FR.slots[i].busy = false;
+  if (v) setFrame(i, await toFrame(v, W, H)); else frSay("Could not read that frame.", "err");
+  renderFrames();
+}
+async function sendToFlow(i) {
+  const s = FR.slots[i];
+  if (!s.frame) { frSay("Add a start frame first: upload one, or use the last frame of the previous clip.", "err"); return; }
+  window.open("https://labs.google/flow", "_blank", "noopener");
+  let ok = false;
+  try { await navigator.clipboard.writeText(s.prompt); ok = true; } catch {}
+  await DL.save({ filename: pad(i + 1) + "-start-frame.png", data: s.frame.blob });
+  frSay((ok ? "Prompt copied. " : "Copy the prompt from the box. ") + "Frame saved as " + pad(i + 1) + "-start-frame.png. In Flow choose Frames to Video, add that image as the start frame, paste the prompt, press Generate, download the clip, then drop it here.");
+}
+async function takeClip(i, f) {
+  const s = FR.slots[i]; if (!s) return;
+  const old = S.clips.find(c => c.id === s.clipId);
+  if (old) { if (old.url) URL.revokeObjectURL(old.url); S.clips = S.clips.filter(c => c !== old); S.segs = S.segs.filter(g => g.clipId !== old.id); }
+  const had = new Set(S.clips.map(c => c.id));
+  await addFiles([new File([f], pad(i + 1) + "_clip" + ((f.name.match(/\.[^.]+$/) || [".mp4"])[0]), { type: f.type })]);
+  const c = S.clips.find(x => !had.has(x.id));
+  if (!c) { frSay("Could not read that file. Use an MP4, MOV or WebM clip.", "err"); renderFrames(); return; }
+  s.clipId = c.id; c.note = (s.prompt || c.note).slice(0, 200);
+  const nxt = FR.slots[i + 1];
+  if (nxt && !nxt.frame) { const v = await grab(c, c.dur - 0.1); if (v) setFrame(i + 1, await toFrame(v, W, H)); }
+  renderBin(); renderFrames();
+  const left = FR.slots.filter(x => !isDone(x)).length;
+  frSay(left ? "Clip " + pad(i + 1) + " added." + (nxt && nxt.frame ? " Its last frame is now the start frame for clip " + pad(i + 2) + "." : "") + " " + left + " to go." : "All clips are in. Building your video...");
+  if (!left) { try { history.replaceState(null, "", "#edit"); } catch {} showView("edit"); autoEdit(); }
+}
+let frPick = 0;
+$("#frList").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const i = +b.dataset.i, a = b.dataset.act; frPick = i;
+  if (a === "img") $("#frImgIn").click(); else if (a === "vid") $("#frVidIn").click();
+  else if (a === "last") lastFrame(i); else if (a === "send") sendToFlow(i);
+});
+$("#frList").addEventListener("input", e => { const i = e.target.dataset && e.target.dataset.p; if (i != null) { FR.slots[i].prompt = e.target.value; FR.slots[i].edited = true; } });
+$("#frImgIn").onchange = e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const im = new Image(), u = URL.createObjectURL(f);
+  im.onload = async () => { setFrame(frPick, await toFrame(im, W, H)); URL.revokeObjectURL(u); renderFrames(); };
+  im.src = u;
+};
+$("#frVidIn").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) takeClip(frPick, f); };
+const fz = $("#frDrop");
+fz.addEventListener("dragover", e => { e.preventDefault(); e.stopPropagation(); fz.classList.add("drag"); });
+fz.addEventListener("dragleave", () => fz.classList.remove("drag"));
+fz.addEventListener("drop", async e => {
+  e.preventDefault(); e.stopPropagation(); fz.classList.remove("drag");
+  const files = Array.from(e.dataTransfer.files).filter(f => /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  for (const f of files) { const i = FR.slots.findIndex(s => !isDone(s)); if (i < 0) break; await takeClip(i, f); }
+});
+
+/* ---------- reference pictures (text to image in Flow) ---------- */
+const REF = {};
+const refSay = (m, k) => { const e = $("#refStatus"); e.textContent = m; e.className = "status" + (k ? " " + k : ""); };
+const loadImg = u => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = u; });
+const refUse = i => { const c = S.plan && S.plan.clips && S.plan.clips[i]; return c && Array.isArray(c.uses) ? c.uses.join(", ") : ""; };
+function refList() {
+  const imgs = S.plan && Array.isArray(S.plan.images) ? S.plan.images : [];
+  return imgs.map(x => {
+    const k = (x.type || "image") + "|" + (x.name || ""), r = REF[k] || (REF[k] = { prompt: "", edited: false, pic: null });
+    if (!r.edited) r.prompt = x.prompt || "";
+    return { type: x.type || "image", name: x.name || "", r };
+  });
+}
+function renderRefs() {
+  const list = refList(), cur = FR.slots.findIndex(s => !isDone(s));
+  $("#refCount").textContent = list.filter(x => x.r.pic).length + " / " + list.length + " pictures";
+  $("#refList").innerHTML = list.map((x, i) => {
+    const b = (a, t, c) => '<button class="btn ' + (c || "sm") + '" data-ract="' + a + '" data-i="' + i + '" type="button">' + t + "</button>";
+    return '<div class="fcard' + (x.r.pic ? " ok" : "") + '"><div class="row sp"><b>' + esc(x.name) + '</b><span class="tag">' + esc(x.type) + "</span></div>" +
+      '<div class="fimg" style="width:100%;aspect-ratio:16/9">' + (x.r.pic ? '<img alt="' + esc(x.name) + '" src="' + x.r.pic.url + '">' : "<span>Not generated yet</span>") + "</div>" +
+      '<textarea data-r="' + i + '" style="min-height:90px" aria-label="Picture prompt for ' + esc(x.name) + '">' + esc(x.r.prompt) + "</textarea>" +
+      '<div class="row">' + b("send", "Send to AI website", "primary") + b("up", x.r.pic ? "Replace picture" : "Upload picture") + (x.r.pic && cur >= 0 ? b("use", "Use for clip " + pad(cur + 1)) : "") + "</div></div>";
+  }).join("") || '<p class="hint">Open Create from niche first so there are picture prompts.</p>';
+}
+async function useRef(x) {
+  const i = FR.slots.findIndex(s => !isDone(s));
+  if (i < 0 || !x.r.pic) return;
+  FR.slots[i].busy = true; renderFrames();
+  setFrame(i, await toFrame(await loadImg(x.r.pic.url), W, H)); FR.slots[i].busy = false;
+  refSay(x.name + " is now the start frame for clip " + pad(i + 1) + "."); renderFrames();
+}
+async function autoPick(force) {
+  syncSlots();
+  const s0 = FR.slots[0], list = refList().filter(x => x.r.pic);
+  if (!s0 || isDone(s0) || (s0.frame && !force)) return;
+  if (!list.length) { if (force) refSay("Upload at least one picture first.", "err"); return; }
+  const rank = { scene: 0, character: 1, item: 2 }, uses = (S.plan.clips[0] && S.plan.clips[0].uses) || [];
+  const score = x => (uses.includes(x.name) ? 0 : 3) + (x.type in rank ? rank[x.type] : 2);
+  const pick = list.sort((a, b) => score(a) - score(b))[0];
+  setFrame(0, await toFrame(await loadImg(pick.r.pic.url), W, H));
+  refSay("Auto picked " + pick.name + " as the start frame for clip 01. Use another picture with its Use for clip button.");
+}
+let refPick = 0;
+$("#refList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ract]"); if (!b) return;
+  const i = +b.dataset.i, x = refList()[i], a = b.dataset.ract; refPick = i;
+  if (a === "up") $("#refImgIn").click();
+  else if (a === "use") await useRef(x);
+  else if (a === "send") {
+    const text = (master.value.trim() ? master.value.trim() + " " : "") + x.r.prompt;
+    const sent = await sendToAI(text, refSay, "the master prompt with this picture prompt");
+    if (sent) refSay($("#refStatus").textContent + " When the picture is ready, download it and press Upload picture on this card.");
+  }
+});
+$("#refList").addEventListener("input", e => {
+  const i = e.target.dataset && e.target.dataset.r;
+  if (i != null) { const x = refList()[+i]; x.r.prompt = e.target.value; x.r.edited = true; }
+});
+$("#refImgIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; const x = refList()[refPick];
+  if (!f || !x) return;
+  if (x.r.pic) URL.revokeObjectURL(x.r.pic.url);
+  x.r.pic = { blob: f, url: URL.createObjectURL(f) };
+  await autoPick(false); renderFrames();
+};
+$("#refAuto").onclick = async () => { await autoPick(true); renderFrames(); };
+const frM = $("#frMaster"); frM.value = master.value;
+frM.oninput = () => { master.value = frM.value; store.set("ac-master", frM.value); };
+master.addEventListener("input", () => { frM.value = master.value; });
+const RB_MASTER = "Roblox-style blocky 3D look, vertical 9:16. Glossy smooth plastic toy materials, bright saturated candy colours against soft pastel sets, soft even studio lighting with gentle shadows. Characters are blocky avatars: rounded-square head, tiny simple painted face with dot or line eyes and strong cartoon expressions, chunky layered molded plastic hair, boxy torso, rectangular arms and legs. A bold white rounded-font name tag floats above each character. Clean low-poly rooms with wood floors, banners, bunting and simple props. The main character is a fresh random original design unless a look is given. Original characters, no logos, no game UI.";
+const useMaster = v => { master.value = v; frM.value = v; store.set("ac-master", v); };
+$("#refRoblox").onclick = () => { useMaster(RB_MASTER); refSay("Blocky 3D master prompt is set. It is added in front of every picture prompt."); };
+const lookIn = $("#frLook"), autoM = $("#refAutoMaster");
+{ const v = store.get("ac-look"); if (v !== null) lookIn.value = v; }
+autoM.checked = store.get("ac-automaster") !== "0";
+autoM.onchange = () => store.set("ac-automaster", autoM.checked ? "1" : "0");
+lookIn.addEventListener("input", () => { store.set("ac-look", lookIn.value); autoPrompts(); renderRefs(); });
+autoPrompts();
+const RB_HAIR = ["swoopy orange", "spiky blue", "long pink", "short black", "messy blonde", "curly red", "green ponytail", "purple bob", "white fluffy", "brown side-swept"];
+const RB_SHIRT = ["red hoodie", "yellow shirt with a white stripe", "teal striped sweater", "pink shirt with a heart", "green jacket", "orange t-shirt", "blue overalls", "purple star shirt"];
+const RB_PANTS = ["navy pants", "purple pants", "grey shorts", "black jeans", "khaki pants", "white pants"];
+const RB_SHOES = ["white shoes", "red sneakers", "black boots", "yellow sneakers"];
+const RB_EXTRA = ["round glasses", "a small backpack", "a red cap", "a scarf", "a gold necklace", "a bow tie"];
+const RB_FACE = ["a wide smile", "squinting eyes", "surprised dot eyes", "a cheeky grin", "sleepy eyes"];
+const randomLook = () => pickOne(RB_HAIR) + " hair, " + pickOne(RB_SHIRT) + ", " + pickOne(RB_PANTS) + ", " + pickOne(RB_SHOES) + ", " + pickOne(RB_EXTRA) + ", " + pickOne(RB_FACE);
+function ensureRbMaster() { const cur = master.value.trim(); if (!cur || cur === DEF_MASTER) useMaster(RB_MASTER); }
+const setLook = v => { lookIn.value = v; store.set("ac-look", v); autoPrompts(); renderRefs(); };
+$("#refRandom").onclick = () => { ensureRbMaster(); setLook(randomLook()); refSay("New random main character: " + lookIn.value + ". Press Text to image in Flow to see it. Press again for a different one."); };
+$("#refFlowPick").onclick = () => { ensureRbMaster(); setLook(""); refSay("Flow will invent a random main character. Generate it, keep the one you like and upload it as the reference."); };
+$("#nNiche").addEventListener("change", () => {
+  if (!autoM.checked) return;
+  const rb = $("#nNiche").value === "Roblox Town Story", cur = master.value.trim();
+  if (rb && (!cur || cur === DEF_MASTER)) useMaster(RB_MASTER); else if (!rb && cur === RB_MASTER) useMaster(DEF_MASTER);
+});
+
+
+/* ---------- pages ---------- */
+function showView(name) {
+  const view = S.onEnd ? "edit" : (name === "edit" || name === "frames") ? name : "create";
+  $(".app").dataset.view = view;
+  document.querySelectorAll("[data-tab]").forEach(a => a.dataset.tab === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (view === "create" || view === "frames") { pause(); if (view === "frames") renderFrames(); } else { renderTimeline(); draw(); }
+}
+document.querySelectorAll("[data-tab]").forEach(a => a.onclick = e => { e.preventDefault(); try { history.replaceState(null, "", "#" + a.dataset.tab); } catch {} showView(a.dataset.tab); });
+window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+["drop", "paste"].forEach(ev => document.addEventListener(ev, e => { const d = e.dataTransfer || e.clipboardData; if (d && d.files.length && $(".app").dataset.view !== "frames") showView("edit"); }));
+
+/* ---------- prompts appear by themselves ---------- */
+function autoPrompts() {
+  showPrompts(basicPrompts(clamp(Math.round(Number($("#nClips").value) || 6), 1, 9)));
+  $("#nStatus").textContent = "Your prompts are ready below. They update when you change anything.";
+}
+["nNiche", "nOwn", "nGenre", "nIdea", "nClips", "cChars", "cScene", "cItems", "shape", "nPlat"].forEach(id => $("#" + id).addEventListener(id === "shape" || id.startsWith("nPlat") || id === "nNiche" || id === "nGenre" ? "change" : "input", autoPrompts));
+autoPrompts();
+
+/* ---------- start with an example project ---------- */
+S.clips = exampleClips();
+el.script.value = EX_TEXT;
+updateScriptMeta();
+S.segs = heuristic(parseDialogue(EX_TEXT));
+refreshAll();
+makeArt(false);
+say("Example cut built in file-name order from six sample clips. Drop your own files to replace them, then press Auto generate video cut.");
+window.addEventListener("resize", renderTimeline);
+showView(location.hash.slice(1));
+
+
+/* ---------- AI video maker: Autocut makes the clips itself (called from the browser with the person's own key) ---------- */
+$("#vProv").value = store.get("ac-vprov") || "";
+$("#vModel").value = store.get("ac-vmodel") || "";
+$("#vSec").value = store.get("ac-vsec") || "8";
+$("#vRemember").checked = store.get("ac-vremember") === "1";
+$("#vKey").value = ($("#vRemember").checked ? store.get("ac-vkey") : sess.get("ac-vkey")) || "";
+const vcfg = () => ({ provider: $("#vProv").value, key: $("#vKey").value.trim(), model: $("#vModel").value.trim(), seconds: $("#vSec").value });
+function saveV() {
+  const c = vcfg(), rem = $("#vRemember").checked;
+  store.set("ac-vprov", c.provider); store.set("ac-vmodel", c.model); store.set("ac-vsec", c.seconds); store.set("ac-vremember", rem ? "1" : "0");
+  store.set("ac-vkey", rem ? c.key : ""); sess.set("ac-vkey", rem ? "" : c.key);
+}
+["vProv", "vKey", "vModel", "vSec", "vRemember"].forEach(id => $("#" + id).addEventListener(id === "vKey" || id === "vModel" ? "input" : "change", saveV));
+const waitMs = ms => new Promise(r => setTimeout(r, ms));
+async function jfetch(url, opt, label) {
+  let r;
+  try { r = await fetch(url, opt); }
+  catch (e) { if (e && e.name === "AbortError") throw e; throw new Error("The browser could not reach " + label + ". Check your internet. Some providers also block calls from a web page."); }
+  if (!r.ok) {
+    let m = ""; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || j.message || ""; } catch {}
+    throw new Error(label + ": " + (r.status === 401 || r.status === 403 ? "the key was rejected or has no access to video" : r.status === 429 ? "rate limit or no credit left" : r.status === 404 ? "model not found, check the model name" : "error " + r.status) + (m ? " (" + String(m).slice(0, 200) + ")" : ""));
+  }
+  return r;
+}
+const VIDEO = {
+  openai: async (c, prompt, tall, state, signal) => {
+    const H = { authorization: "Bearer " + c.key };
+    const j = await (await jfetch("https://api.openai.com/v1/videos", { method: "POST", signal, headers: Object.assign({ "content-type": "application/json" }, H),
+      body: JSON.stringify({ model: c.model || "sora-2", prompt, size: tall ? "720x1280" : "1280x720", seconds: String(c.seconds) }) }, "OpenAI")).json();
+    let v = j;
+    for (let n = 0; v.status === "queued" || v.status === "in_progress"; n++) {
+      if (n > 180) throw new Error("OpenAI took too long.");
+      state(v.status === "queued" ? "waiting in line" : "making it" + (typeof v.progress === "number" ? " " + Math.round(v.progress) + "%" : ""));
+      await waitMs(window.__pollMs || 5000);
+      v = await (await jfetch("https://api.openai.com/v1/videos/" + j.id, { headers: H, signal }, "OpenAI")).json();
+    }
+    if (v.status !== "completed") throw new Error("OpenAI could not make this clip" + (v.error && v.error.message ? ": " + v.error.message : "") + ".");
+    state("downloading");
+    return (await jfetch("https://api.openai.com/v1/videos/" + j.id + "/content", { headers: H, signal }, "OpenAI")).blob();
+  },
+  gemini: async (c, prompt, tall, state, signal) => {
+    const H = { "x-goog-api-key": c.key }, base = "https://generativelanguage.googleapis.com/v1beta/";
+    let op = await (await jfetch(base + "models/" + encodeURIComponent(c.model || "veo-3.0-generate-001") + ":predictLongRunning", { method: "POST", signal, headers: Object.assign({ "content-type": "application/json" }, H),
+      body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio: tall ? "9:16" : "16:9" } }) }, "Google")).json();
+    for (let n = 1; !op.done; n++) {
+      if (n > 90) throw new Error("Google took too long.");
+      state("making it, " + (n - 1) * 10 + "s so far");
+      await waitMs(window.__pollMs || 10000);
+      op = await (await jfetch(base + op.name, { headers: H, signal }, "Google")).json();
+    }
+    if (op.error) throw new Error("Google: " + (op.error.message || "it failed") + ".");
+    const g = (op.response && (op.response.generateVideoResponse || op.response)) || {};
+    const uri = (((g.generatedSamples || [])[0] || {}).video || {}).uri;
+    if (!uri) throw new Error("Google did not return a video" + (g.raiMediaFilteredReasons ? ": " + g.raiMediaFilteredReasons[0] : "") + ".");
+    state("downloading");
+    return (await jfetch(uri, { headers: H, signal }, "Google")).blob();
+  }
+};
+const GEN = { ctl: null, busy: false };
+function dropClip(id) {
+  const c = S.clips.find(x => x.id === id);
+  if (c && c.url) { dropVid(id); URL.revokeObjectURL(c.url); }
+  S.clips = S.clips.filter(x => x.id !== id); S.segs = S.segs.filter(s => s.clipId !== id);
+}
+async function makeClip(i, say) {
+  const c = vcfg(), clip = S.plan && S.plan.clips && S.plan.clips[i];
+  if (!clip || !String(clip.prompt || "").trim()) { say("Clip " + pad(i + 1) + " has no prompt.", "err"); return false; }
+  const tag = "Clip " + pad(i + 1) + ": ";
+  say(tag + "starting...", "busy");
+  const blob = await VIDEO[c.provider](c, clip.prompt, $("#shape").value === "tall", t => say(tag + t + "...", "busy"), GEN.ctl.signal);
+  const name = pad(i + 1) + "_ai_clip.mp4", old = S.clips.find(x => x.name === name);
+  if (old) dropClip(old.id);
+  await addFiles([new File([blob], name, { type: "video/mp4" })]);
+  return true;
+}
+function wireGen(box) {
+  const note = box.querySelector("#genNote"), all = box.querySelector("#genAll"), stop = box.querySelector("#genStop");
+  const say = (t, k) => { note.textContent = t; note.className = "status" + (k ? " " + k : ""); note.style.margin = "0"; };
+  const ready = () => {
+    const c = vcfg();
+    if (!c.provider || !c.key) { $("#aiPanel").open = true; say("Pick a video AI and paste its key in AI settings (section C) first.", "err"); $("#aiPanel").scrollIntoView({ block: "center" }); return false; }
+    return !GEN.busy || (say("A clip is already being made. Press Stop first.", "err"), false);
+  };
+  const lock = on => { GEN.busy = on; box.querySelectorAll(".gen[data-gen],#genAll").forEach(b => { b.disabled = on; }); stop.hidden = !on; };
+  const run = async list => {
+    GEN.ctl = new AbortController(); lock(true);
+    let done = 0;
+    try {
+      for (const i of list) { await makeClip(i, say); done++; }
+      if (!el.script.value.trim() || el.script.value.trim() === EX_TEXT) { /* captions from the plan's dialogue */
+        const t = S.plan.clips.flatMap(c => Array.isArray(c.dialogue) ? c.dialogue : []).join("\n");
+        if (t.trim()) { el.script.value = t; updateScriptMeta(); autoArrange(); }
+      }
+      say(done + " clip" + (done === 1 ? "" : "s") + " made and joined with no cuts. Open step 3 to watch it."); 
+      if (list.length > 1) location.hash = "#edit";
+    } catch (e) { say(e && e.name === "AbortError" ? "Stopped. Clips already made are in step 3." : (e && e.message) || "Could not make the clip.", "err"); }
+    lock(false);
+  };
+  box.querySelectorAll(".gen[data-gen]").forEach(b => b.onclick = () => { if (ready()) run([+b.dataset.gen]); });
+  all.onclick = () => {
+    if (!ready()) return;
+    const n = S.plan.clips.length, c = vcfg();
+    if (!confirm("Make " + n + " clips with " + (c.provider === "openai" ? "OpenAI Sora" : "Google Veo") + "? Each clip uses credits from your account" + (c.provider === "openai" ? " (" + c.seconds + " seconds each)" : "") + ". It can take several minutes.")) return;
+    run(S.plan.clips.map((_, i) => i));
+  };
+  stop.onclick = () => { if (GEN.ctl) GEN.ctl.abort(); };
+}
+
+/* ---------- saved projects with autosave (text and settings; video files stay in the browser) ---------- */
+const PF = ["nPlat", "nNiche", "nOwn", "nGenre", "nLang", "nClips", "nIdea", "nCred", "nCost", "cChars", "cScene", "cItems", "rbHook", "nEps", "nEpNo", "frMaster", "frLook", "refAutoMaster",
+  "script", "arr", "pace", "capOn", "autoDlg", "autoRender", "autoArt", "chName", "master", "artPrompts", "pTitle", "pName", "pTopic", "pThumb", "pPfp", "pBan", "shape", "res"];
+const PJ = { id: null, name: "Untitled project", last: "", baseData: null, busy: false, loading: false, pending: null, owner: null, touched: false };
+const pjSay = (t, k) => { const e = $("#pjState"); e.textContent = t; e.className = "tag" + (k ? " " + k : ""); };
+async function papi(action, data, keepalive) {
+  let r;
+  try { r = await fetch("/api/projects", { method: "POST", keepalive: !!keepalive, headers: Object.assign({ "content-type": "application/json" }, window.AC_AUTH ? window.AC_AUTH.headers() : {}), body: JSON.stringify(Object.assign({ action }, data)) }); }
+  catch { throw new Error("offline"); }
+  let d = null; try { d = await r.json(); } catch {}
+  if (r.status === 401 && window.AC_AUTH) window.AC_AUTH.expire();
+  if (!r.ok || !d) throw new Error((d && d.error) || (r.status === 404 ? "projects service not found" : "error " + r.status));
+  return d;
+}
+function snapshot() {
+  const f = {};
+  PF.forEach(id => { const e = document.getElementById(id); if (e) f[id] = e.type === "checkbox" ? e.checked : e.value; });
+  const nm = id => (S.clips.find(c => c.id === id) || {}).name;
+  const live = {
+    clips: S.clips.filter(c => !c.example).map(c => ({ name: c.name, note: c.note, dur: c.dur })),
+    segs: S.example ? [] : S.segs.map(s => ({ c: nm(s.clipId), in: s.in, out: s.out, text: s.text, speaker: s.speaker, tr: s.tr })).filter(s => s.c),
+    dirty: !!S.dirty
+  };
+  const t = PJ.pending || live;
+  return { v: 1, f, plan: S.plan || null,
+    ref: Object.fromEntries(Object.entries(REF).map(([k, r]) => [k, { prompt: r.prompt, edited: r.edited }])),
+    fr: FR.slots.map(s => ({ prompt: s.prompt, edited: s.edited })),
+    clips: t.clips, segs: t.segs, dirty: t.dirty };
+}
+function applyData(d) { /* put a saved project into the page */
+  pause();
+  $("#clearBtn").onclick();
+  Object.keys(REF).forEach(k => delete REF[k]); FR.slots.length = 0;
+  const setAll = () => PF.forEach(id => { const e = document.getElementById(id); if (e && d.f && id in d.f) { if (e.type === "checkbox") e.checked = !!d.f[id]; else e.value = d.f[id]; } });
+  setAll();
+  ["nNiche", "nPlat", "shape"].forEach(id => document.getElementById(id).dispatchEvent(new Event("change")));
+  setAll(); /* again, so no side effect of a change handler overwrites what was saved */
+  S.plan = d.plan || null;
+  if (S.plan && Array.isArray(S.plan.clips)) showPrompts(S.plan); else $("#nOut").hidden = true;
+  Object.entries(d.ref || {}).forEach(([k, r]) => { REF[k] = { prompt: r.prompt || "", edited: !!r.edited, pic: null }; });
+  (d.fr || []).forEach(s => FR.slots.push({ prompt: s.prompt || "", edited: !!s.edited, frame: null, clipId: null, busy: false }));
+  syncSlots(); renderFrames(); renderRefs(); updateScriptMeta(); makeArt(false);
+  PJ.pending = (d.clips && d.clips.length) || (d.segs && d.segs.length) ? { clips: d.clips || [], segs: d.segs || [], dirty: !!d.dirty } : null;
+}
+function relink() { /* when the clips are dropped in again, bring the saved timeline back */
+  const p = PJ.pending; if (!p) return false;
+  const have = new Map(S.clips.map(c => [c.name, c]));
+  const need = [...new Set(p.segs.map(s => s.c))], missing = need.filter(n => !have.has(n));
+  if (need.length && missing.length === need.length) { PJ.pending = null; return false; } /* different clips: treat as new material */
+  if (missing.length) { say("Saved timeline is waiting for " + missing.length + " more clip" + (missing.length === 1 ? "" : "s") + ": " + missing.join(", ") + ". Press Re-arrange clips to start a fresh cut instead."); return true; }
+  p.clips.forEach(m => { const c = have.get(m.name); if (c && m.note) c.note = m.note; });
+  S.segs = p.segs.map(s => { const c = have.get(s.c), out = Math.min(s.out, c.dur), inn = Math.min(s.in, Math.max(0, out - 0.1)); return { id: "s" + S.uid++, clipId: c.id, in: inn, out, text: s.text || "", speaker: s.speaker || "", tr: s.tr || "cut" }; });
+  S.dirty = p.dirty; S.sel = null; S.t = 0; PJ.pending = null;
+  refreshAll(); say("Your saved timeline is back, with every edit you made.");
+  return true;
+}
+async function saveNow(keepalive) {
+  if (PJ.loading || PJ.busy || document.body.classList.contains("locked") || !PJ.baseData) return;
+  const s = JSON.stringify(snapshot()) + "|" + PJ.name;
+  if (PJ.id ? s === PJ.last : !PJ.touched) return; /* nothing is saved until the person does something */
+  PJ.busy = true; pjSay("Saving...");
+  try {
+    const r = await papi("save", { id: PJ.id, name: PJ.name, data: snapshot() }, keepalive);
+    PJ.id = r.id; PJ.name = r.name; PJ.last = s;
+    $("#pjName").value = PJ.name;
+    pjSay("Saved " + new Date(r.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), "ok");
+  } catch (e) { pjSay(e.message === "offline" ? "Offline: will retry" : "Not saved: " + e.message, "err"); }
+  PJ.busy = false;
+}
+function resetProject() { /* a clean new project */
+  const b = JSON.parse(JSON.stringify(PJ.baseData)); b.f.script = ""; b.clips = []; b.segs = []; b.plan = null; b.ref = {}; b.fr = [];
+  applyData(b); PJ.pending = null;
+  PJ.id = null; PJ.name = "Untitled project"; $("#pjName").value = PJ.name;
+  PJ.touched = false; PJ.last = "";
+  pjSay("Not saved yet"); say("New project. Drop your clips to begin.");
+}
+async function openProject(id) {
+  PJ.loading = true;
+  try {
+    const { project } = await papi("load", { id });
+    applyData(project.data);
+    PJ.id = project.id; PJ.name = project.name; $("#pjName").value = PJ.name;
+    PJ.last = JSON.stringify(snapshot()) + "|" + PJ.name; PJ.touched = false;
+    pjSay("Opened", "ok");
+    say(PJ.pending ? "Project opened. Drop your clip files in again (" + [...new Set(PJ.pending.segs.map(s => s.c))].join(", ") + ") and your timeline comes back." : "Project opened.");
+    return true;
+  } catch (e) { pjSay("Could not open: " + e.message, "err"); return false; }
+  finally { PJ.loading = false; }
+}
+/* project list */
+const pjMsg = (t, k) => { const m = $("#pjMsg"); m.textContent = t; m.className = "status" + (k ? " " + k : ""); };
+async function showProjects() {
+  $("#pjDlg").showModal(); pjMsg("Loading...", "busy");
+  try {
+    const { projects } = await papi("list", {});
+    pjMsg(projects.length ? "" : "No saved projects yet. Your work saves by itself once you start.");
+    const ul = $("#pjList"); ul.textContent = "";
+    projects.forEach(p => {
+      const li = document.createElement("li"); if (p.id === PJ.id) li.className = "cur";
+      const who = document.createElement("div");
+      const b = document.createElement("b"); b.textContent = p.name;
+      const m = document.createElement("div"); m.className = "meta"; m.style.margin = "0"; m.textContent = "Saved " + new Date(p.updated).toLocaleString();
+      who.append(b, m);
+      const act = document.createElement("div"); act.className = "row";
+      const open = document.createElement("button"); open.className = "btn sm primary"; open.type = "button"; open.textContent = p.id === PJ.id ? "Open (current)" : "Open";
+      open.onclick = async () => { await saveNow(); if (await openProject(p.id)) $("#pjDlg").close(); else pjMsg("Could not open that project.", "err"); };
+      const del = document.createElement("button"); del.className = "btn sm danger"; del.type = "button"; del.textContent = "Delete";
+      del.onclick = async () => {
+        if (!confirm('Delete "' + p.name + '"? This cannot be undone.')) return;
+        try { await papi("remove", { id: p.id }); if (p.id === PJ.id) { PJ.id = null; PJ.last = ""; PJ.touched = false; pjSay("Not saved yet"); } showProjects(); }
+        catch (e) { pjMsg(e.message, "err"); }
+      };
+      act.append(open, del); li.append(who, act); ul.append(li);
+    });
+  } catch (e) { pjMsg("Could not load projects: " + e.message, "err"); }
+}
+$("#pjOpen").onclick = showProjects;
+$("#pjClose").onclick = () => $("#pjDlg").close();
+$("#pjNew").onclick = async () => { await saveNow(); resetProject(); };
+$("#pjName").addEventListener("input", () => { PJ.name = $("#pjName").value.trim() || "Untitled project"; PJ.touched = true; });
+["input", "change", "pointerdown", "keydown"].forEach(t => document.addEventListener(t, e => { /* only real person actions count, not the page building itself */
+  if (e.isTrusted && e.target.closest && !e.target.closest("#aiPanel,#userBar,#projBar,#authGate,dialog")) PJ.touched = true;
+}, true));
+/* a fresh cut or an empty project means the saved timeline no longer applies */
+["clearBtn", "arrBtn", "editBtn"].forEach(id => $("#" + id).addEventListener("click", () => { PJ.pending = null; }));
+setInterval(() => saveNow(false), 2500);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(true); });
+window.addEventListener("pagehide", () => saveNow(true));
+window.addEventListener("autocut-signin", async e => {
+  $("#projBar").hidden = false;
+  const who = e.detail.email;
+  if (PJ.owner && PJ.owner !== who) { PJ.id = null; resetProject(); } /* a different person: never carry work over */
+  PJ.owner = who;
+  if (!PJ.baseData) return;
+  if (!PJ.id && !PJ.touched) { /* untouched page: reopen the latest project */
+    try { const { projects } = await papi("list", {}); if (projects.length) await openProject(projects[0].id); } catch {}
+  }
+});
+PJ.baseData = snapshot();
+})();
+</script>
+</body>
+</html>
